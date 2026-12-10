@@ -11,12 +11,15 @@
 namespace Reflex::File
 {
 
-	void WritePartition(Monolith & monolith, Key64 id, const Data::Archive::View & view);
-
-	Data::Archive ReadPartition(const Monolith & monolith, Key64 id);
+	Data::Archive SHA256(System::FileHandle & file, UInt32 chunksize = (1024 * 1024));
 
 
 	[[nodiscard]] Unretained <System::FileHandle> CreateRegionReader(System::FileHandle & file, UInt start, UInt length);
+
+
+	void WritePartition(Monolith & monolith, Key64 id, const Data::Archive::View & view);
+
+	Data::Archive ReadPartition(const Monolith & monolith, Key64 id);
 
 }
 

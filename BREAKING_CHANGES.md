@@ -1,5 +1,31 @@
 # Breaking Changes
 
+## v0.10.9
+
+### Query the main thread ID with `GetMainThreadID()`
+
+Replace reads of `Reflex::kMainThreadID` with `Reflex::GetMainThreadID()`.
+
+### Update custom GLX renderers and viewport access
+
+- Update `GLX::Core::Renderer::OnRedraw` overrides to `void OnRedraw(RenderContext & ctx, UInt8 flags)`. The flags report changes to content, size, scale, and display density. Direct callers of `GLX::Detail::Layer::Redraw` must also pass a flag mask. Use `GLX::kRedrawAll` for a full redraw.
+- Replace `AbstractViewPort::view_state` with `coordinates`. Use `AbstractViewPort::Coordinates` in declarations and call the view, extent, and pixel-conversion methods through `viewport.coordinates`. `ViewState` and the old viewport accessor methods remain available as deprecated aliases and forwarding methods.
+- Update explicitly typed pointers to `GLX::Core::Object::SetPosition`, `SetSize`, or `SetScale` to take their point or size argument by value.
+
+### Include the extension headers for Data hashing and File helpers
+
+- Include `reflex_ext/data/hash.h` for the `Data` SHA, FNV-1a, CRC, and checksum functions.
+- Include `reflex_ext/file/searchpath.h` for `File::SearchPath` and `reflex_ext/file/memory_file.h` for memory-backed file readers and writers.
+- Compile `src/reflex_ext.cpp` to link these APIs. Console projects that compile individual extension files can add the required sources to their project. For `SearchPath`, add `src/reflex_ext/file/file_searchpath.cpp`.
+
+### Set the keyboard input type at text editor creation
+
+Replace `TextEditBehaviour::SetInputType` with the input-type argument to `TextEditBehaviour::Create(dataid, input_type)`. For a `TextArea`, use its constructor that accepts `System::VirtualKeyboardInputType`.
+
+### Import the ReflexVM GLX modules used by the script
+
+Use `#module "GLX > Core"` for core GLX bindings and import the specific modules your script uses. Drawing uses `GLX > Canvas`, animation uses `GLX > Animation`, and file and folder dialogs use `GLX > Dialogs`.
+
 ## v0.10.8
 
 ### Pass one item to `System::Share` on Windows UI targets

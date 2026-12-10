@@ -399,7 +399,7 @@ struct BuilderImpl::TextEditor : public Interface
 			
 			m_texteditor->behaviour->SetCaret(caret, selection_start, selection_length);
 
-			m_scroller.SetView({ Data::Deserialize<GLX::Point>(stream), {} });
+			m_scroller.coordinates->SetView({ Data::Deserialize<GLX::Point>(stream), {} });
 		}
 	}
 
@@ -411,7 +411,7 @@ struct BuilderImpl::TextEditor : public Interface
 		}
 		else
 		{
-			auto vo = m_scroller.GetView().origin;
+			auto vo = m_scroller.coordinates->GetView().origin;
 
 			Data::Serialize(stream, m_texteditor->behaviour->GetCaret(), vo);
 		}
@@ -1281,7 +1281,10 @@ bool BuilderImpl::TextEditor::OnEvent(GLX::Object & src, GLX::Event & e)
 
 				auto string = textedit->GetText();
 
-				textedit->behaviour->SetCaret(string.size, 0, kMaxUInt32);
+				if (auto behaviour = textedit->QueryTextEditBehaviour())
+				{
+					behaviour->SetCaret(string.size, 0, kMaxUInt32);
+				}
 			}
 			return true;
 

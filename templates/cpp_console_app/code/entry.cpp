@@ -1,5 +1,6 @@
 #include "session.h"
 #include "reflex_ext/bootstrap/common/detail.h"
+#include "reflex_ext/file/searchpath.h"
 
 #if REFLEX_DEBUG
 #include "reflex_ext/../../src/reflex_ext/bootstrap/common/bootstrap_functions.cpp"

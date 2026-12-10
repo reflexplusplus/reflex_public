@@ -883,7 +883,9 @@ void ReflexCLI::ProjectGen::TargetConfiguration::ResolveIncludeDirectories(Array
 {
 	auto includes = Make<PathGroup>();
 	const auto project_root = platform->target->project->GetRoot();
-	auto append = [project_root](PathGroup & target, const PathGroup & source, WString::View source_root)
+	const bool windows = platform->GetPlatform() == kBuildPlatformWindows;
+	Map<WString, bool> include_paths, public_include_paths;
+	auto append = [project_root, windows](PathGroup & target, Map<WString, bool> & seen, const PathGroup & source, WString::View source_root)
 	{
 		for (auto path : FlattenPaths(source))
 		{
@@ -892,26 +894,32 @@ void ReflexCLI::ProjectGen::TargetConfiguration::ResolveIncludeDirectories(Array
 				path.path = File::MakeRelativePath(project_root, ResolvePath(source_root, path));
 				path.source = EncodeUTF8(path.path);
 			}
-			bool found = false;
-			for (auto & existing : target.paths) if (ComparePath(existing.a, path)) found = true;
-			if (!found) target.paths.Push({ std::move(path), MakeKey32(kIncludeDirectories) });
+			auto key = ResolvePath(project_root, path);
+			// A build macro can expand to several path segments, so leave its path symbolic.
+			if (!Search(key, L"$(") && !Search(key, L"%(") && !Search(key, L"${"))
+			{
+				auto normalized = File::ResolveRelativePath(key);
+				key = WString(File::RemoveTrailingStroke(normalized));
+				if (windows) key = Lowercase(key);
+			}
+			if (SetFiltered(seen.Acquire(key), true)) target.paths.Push({ std::move(path), MakeKey32(kIncludeDirectories) });
 		}
 	};
 
 	auto declared_includes = GetDeclaredPaths(true, kIncludeDirectories);
-	append(*includes, *declared_includes, {});
+	append(*includes, include_paths, *declared_includes, {});
 
 	auto has_public_includes = m_source->QueryProperty<AppendableStrings>(MakeKey32(kPublicIncludeDirectories));
 	auto declared_public_includes = GetDeclaredPaths(true, kPublicIncludeDirectories);
-	append(*includes, *declared_public_includes, {});
+	append(*includes, include_paths, *declared_public_includes, {});
 	auto public_includes = Make<PathGroup>();
-	append(*public_includes, has_public_includes ? *declared_public_includes : *declared_includes, {});
+	append(*public_includes, public_include_paths, has_public_includes ? *declared_public_includes : *declared_includes, {});
 
 	for (auto dependency : dependencies)
 	{
 		auto root = dependency->platform->target->project->GetRoot();
-		append(*includes, dependency->GetPublicIncludeDirectories(), root);
-		append(*public_includes, dependency->GetPublicIncludeDirectories(), root);
+		append(*includes, include_paths, dependency->GetPublicIncludeDirectories(), root);
+		append(*public_includes, public_include_paths, dependency->GetPublicIncludeDirectories(), root);
 	}
 
 	m_include_directories = includes;

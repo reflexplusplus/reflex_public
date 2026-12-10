@@ -61,11 +61,23 @@ void Reflex::GLX::TabGroup::OnUpdate()
 
 bool Reflex::GLX::TabGroup::OnEvent(Object & src, Event & e)
 {
-	if (e.id == kMouseDown && src.GetParent() == header)
+	if (e.id == kMouseDown)
 	{
-		Cast<Selector>(body)->SelectPanel(LookupIndex(src).value);
+		for (auto & tab : Object::ParentRange(src))
+		{
+			if (&tab == header.Adr() || &tab == this) break;
+			if (tab.GetParent() != header) continue;
 
-		return true;
+			for (UInt idx = 0; idx < m_tabs.GetSize(); ++idx)
+			{
+				if (m_tabs[idx].a.Adr() == &tab)
+				{
+					GetSelector()->SelectPanel(idx);
+					return true;
+				}
+			}
+			break;
+		}
 	}
 	else if (e.id == Selector::kSelectPanel && &src == body.Adr())
 	{
@@ -103,10 +115,10 @@ bool Reflex::GLX::TabGroup::OnEvent(Object & src, Event & e)
 	return Object::OnEvent(src, e);
 }
 
-Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::TabGroup::AddPanel(const WString::View & label, WillRetain <Object> content, Key32 style_id, Key32 tab_style_id)
+void Reflex::GLX::TabGroup::AddPanel(WillRetain <Object> tab, WillRetain <Object> content, Key32 style_id, Key32 tab_style_id)
 {
-	auto tab = REFLEX_CREATE(Button, label); 
-	
+	REFLEX_HEAPCHECK(output, this, AddPanel, *tab);
+
 	tab->SetStyle(header->GetStyle()[tab_style_id]);
 
 	tab->SetPositioningFlags(Detail::kTabPositioning[m_content_alignment]);
@@ -116,12 +128,12 @@ Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::TabGroup::AddPanel(co
 	m_tabs.Push({ tab, tab_style_id });
 
 	Cast<Selector>(body)->AddPanel(content, style_id);
-	
-	return NoRetain(tab);
 }
 
 void Reflex::GLX::TabGroup::RemovePanel(UInt idx)
 {
+	if (idx >= m_tabs.GetSize()) return;
+
 	m_tabs[idx].a->Detach();
 
 	m_tabs.Remove(idx);

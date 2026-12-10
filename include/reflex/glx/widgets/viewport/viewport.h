@@ -38,7 +38,9 @@ public:
 
 	//types
 
-	struct ViewState;
+	struct Coordinates;
+
+	[[deprecated("use Coordinates")]] typedef Coordinates ViewState;
 
 	struct ViewBarType
 	{
@@ -85,22 +87,6 @@ public:
 	[[nodiscard]] Unretained <Reflex::Object> CreateListener(const Function <void()> & callback);
 
 
-	void SetMinView(Size size);
-
-	Size GetMinView() const;
-
-
-	Size GetExtent() const;
-
-
-	void SetView(const Rect & view);
-
-	const Rect & GetView() const;
-
-
-	Size GetPixelsPerUnit() const;
-
-
 
 	//scroll
 
@@ -136,7 +122,7 @@ public:
 
 	//view
 
-	const AlreadyRetained <ViewState> view_state;
+	const AlreadyRetained <Coordinates> coordinates;
 
 
 
@@ -146,6 +132,15 @@ public:
 
 
 
+	[[deprecated("use coordinates->SetMinView")]] void SetMinView(Size size);
+	[[deprecated("use coordinates->GetMinView")]] Size GetMinView() const;
+	[[deprecated("use coordinates->GetExtent")]] Size GetExtent() const;
+	[[deprecated("use coordinates->SetView")]] void SetView(const Rect & view);
+	[[deprecated("use coordinates->GetView")]] const Rect & GetView() const;
+	[[deprecated("use coordinates->GetPixelsPerUnit")]] Size GetPixelsPerUnit() const;
+
+
+	
 protected:
 
 	AbstractViewPort(bool zoomable);
@@ -220,15 +215,17 @@ REFLEX_NS(Reflex::GLX)
 
 REFLEX_END
 
-struct Reflex::GLX::AbstractViewPort::ViewState :
+struct Reflex::GLX::AbstractViewPort::Coordinates :
 	public Reflex::Object,
 	public Reflex::State,
 	public Signal <>
 {
-	static ViewState & null;
+	REFLEX_OBJECT(GLX::AbstractViewPort::Coordinates, Reflex::Object);
+
+	static Coordinates & null;
 
 	
-	ViewState(AbstractViewPort & owner);
+	Coordinates(AbstractViewPort & owner);
 
 	virtual void SetMinView(const Size & size) = 0;
 
@@ -246,36 +243,36 @@ struct Reflex::GLX::AbstractViewPort::ViewState :
 	const AlreadyRetained <AbstractViewPort> owner;
 };
 
-REFLEX_SET_TRAIT(Reflex::GLX::AbstractViewPort::ViewState, IsSingleThreadExclusive);
+REFLEX_SET_TRAIT(Reflex::GLX::AbstractViewPort::Coordinates, IsSingleThreadExclusive);
 
 inline void Reflex::GLX::AbstractViewPort::SetMinView(Size size)
 {
-	view_state->SetMinView(size);
+	coordinates->SetMinView(size);
 }
 
 inline Reflex::GLX::Size Reflex::GLX::AbstractViewPort::GetMinView() const
 {
-	return view_state->GetMinView();
+	return coordinates->GetMinView();
 }
 
 inline Reflex::GLX::Size Reflex::GLX::AbstractViewPort::GetExtent() const
 {
-	return view_state->GetExtent();
+	return coordinates->GetExtent();
 }
 
 inline void Reflex::GLX::AbstractViewPort::SetView(const Rect & visible)
 {
-	view_state->SetView(visible);
+	coordinates->SetView(visible);
 }
 
 inline const Reflex::GLX::Rect & Reflex::GLX::AbstractViewPort::GetView() const
 {
-	return view_state->GetView();
+	return coordinates->GetView();
 }
 
 inline Reflex::GLX::Size Reflex::GLX::AbstractViewPort::GetPixelsPerUnit() const
 {
-	return view_state->GetPixelsPerUnit();
+	return coordinates->GetPixelsPerUnit();
 }
 
 inline Reflex::GLX::ScrollArea::ScrollArea()

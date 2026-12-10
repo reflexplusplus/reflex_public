@@ -74,7 +74,16 @@ void Reflex::GLX::Selector::RemovePanel(UInt idx)
 
 		m_content.Remove(idx);
 
-		SelectPanel(m_index.value - 1);
+		if (m_index == Idx(idx))
+		{
+			m_index = {};
+			UnsetProperty<Detail::StrongRefObject>(K32("Exchange"));
+			SelectPanel(idx > 0 ? idx - 1 : 0);
+		}
+		else if (m_index && m_index.value > idx)
+		{
+			--m_index.value;
+		}
 
 		Accommodate();
 	}
@@ -87,6 +96,9 @@ void Reflex::GLX::Selector::SelectPanel(UInt idx)
 		bool far = idx > m_index.value;
 
 		auto & item = *m_content[idx].a;
+
+		// A panel can be reparented between AddPanel and SelectPanel.
+		if (BranchContains<Object>(item, *this)) return;
 
 		if (SetFiltered<Idx>(m_index, idx))
 		{

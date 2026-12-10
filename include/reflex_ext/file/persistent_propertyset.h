@@ -31,10 +31,7 @@ public:
 
 	static PersistentPropertySet & null;
 
-	using Data::PropertySet::Iterate;
-
-
-	enum Notification : UInt32
+	enum Notification : UInt8
 	{
 		kNotificationUpdate,
 		kNotificationReset,		//called after Reset

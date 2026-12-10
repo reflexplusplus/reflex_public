@@ -36,7 +36,7 @@ public:
 		Priority priority = kPriorityNormal;
 		FileHandle * std_out = nullptr;
 		FileHandle * std_err = nullptr;
-		bool allow_window = true;		// Windows specific: inherit the console; false uses CREATE_NO_WINDOW and cannot redirect to console handles.
+		bool allow_window = true;		// Windows specific: true starts a hidden console; false uses CREATE_NO_WINDOW and cannot redirect to console handles.
 	};
 
 

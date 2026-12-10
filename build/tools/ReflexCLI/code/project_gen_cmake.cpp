@@ -1069,20 +1069,21 @@ void WriteTarget(Data::Archive & output, const Project & project, const Target &
 			WriteReflexTargetSetting(output, indentation, "objc_arc", cmake_target, objc_arc ? L"ON" : L"OFF");
 		}
 
-		if (platform->GetPlatform() == kBuildPlatformMacOS)
+		if (platform->GetPlatform() == kBuildPlatformMacOS || platform->GetPlatform() == kBuildPlatformLinux)
 		{
-			auto exported_symbols = configurations.GetFirst()->GetPath(kMacOSExportedSymbols);
+			auto setting = platform->GetPlatform() == kBuildPlatformMacOS ? "macos_exported_symbols" : "linux_exported_symbols";
+			auto exported_symbols = configurations.GetFirst()->GetPath(kExportedSymbols);
 			bool exported_symbols_are_common = true;
 			for (auto & config : Mid(configurations, 1))
-				if (!ComparePath(config->GetPath(kMacOSExportedSymbols), exported_symbols)) exported_symbols_are_common = false;
+				if (!ComparePath(config->GetPath(kExportedSymbols), exported_symbols)) exported_symbols_are_common = false;
 			if (exported_symbols_are_common)
 			{
-				if (exported_symbols.path) WriteReflexTargetSetting(output, indentation, "macos_exported_symbols", cmake_target, Path(*configurations.GetFirst(), exported_symbols));
+				if (exported_symbols.path) WriteReflexTargetSetting(output, indentation, setting, cmake_target, Path(*configurations.GetFirst(), exported_symbols));
 			}
 			else for (auto & config : configurations)
 			{
-				auto symbols = config->GetPath(kMacOSExportedSymbols);
-				if (symbols.path) WriteReflexTargetSetting(output, indentation, "macos_exported_symbols", cmake_target, Path(*config, symbols), config->GetName());
+				auto symbols = config->GetPath(kExportedSymbols);
+				if (symbols.path) WriteReflexTargetSetting(output, indentation, setting, cmake_target, Path(*config, symbols), config->GetName());
 			}
 		}
 

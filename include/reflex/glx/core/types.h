@@ -2,6 +2,19 @@
 
 #include "forward.h"
 
+REFLEX_NS(Reflex::GLX)
+
+enum RedrawFlags : UInt8
+{
+	kRedrawContentChanged = 1 << 0,	//general redraw, without a more specific content reason
+	kRedrawSizeChanged = 1 << 1,
+	kRedrawScaleChanged = 1 << 2,
+	kRedrawDensityChanged = 1 << 3,
+	kRedrawAll = kRedrawContentChanged | kRedrawSizeChanged | kRedrawScaleChanged | kRedrawDensityChanged,
+};
+
+REFLEX_END
+
 
 
 

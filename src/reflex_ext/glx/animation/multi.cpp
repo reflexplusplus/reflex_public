@@ -12,7 +12,7 @@ Reflex::GLX::Multi::Multi()
 
 void Reflex::GLX::Multi::OnBegin()
 {
-	for (auto & i : GetScenes()) ContainerAnimation::Reset(i);
+	for (auto & i : GetScenes()) AnimationContainer::Reset(i);
 }
 
 bool Reflex::GLX::Multi::OnClock(Float delta)
@@ -21,7 +21,7 @@ bool Reflex::GLX::Multi::OnClock(Float delta)
 
 	for (auto & i : GetScenes())
 	{
-		active = Or(active, ContainerAnimation::Process(i, delta));
+		active = Or(active, AnimationContainer::Process(i, delta));
 	}
 
 	return active;
@@ -29,5 +29,5 @@ bool Reflex::GLX::Multi::OnClock(Float delta)
 
 void Reflex::GLX::Multi::OnSkip()
 {
-	for (auto & i : GetScenes()) ContainerAnimation::Process(i, 1.0f);
+	for (auto & i : GetScenes()) AnimationContainer::Process(i, 1.0f);
 }

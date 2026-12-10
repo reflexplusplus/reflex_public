@@ -100,6 +100,9 @@ namespace Reflex
 
 	template <class FLOAT> FLOAT Normalise(FLOAT value, FLOAT in0, FLOAT in1);
 
+
+	template <class FLOAT> bool IsFinite(FLOAT value);
+
 }
 
 
@@ -454,3 +457,11 @@ template <class FLOAT> REFLEX_INLINE FLOAT Reflex::Normalise(FLOAT in, FLOAT in0
 {
 	return (in - in0) * Reciprocal(in1 - in0);
 }
+
+template <class FLOAT> REFLEX_INLINE bool Reflex::IsFinite(FLOAT in)
+{
+	REFLEX_STATIC_ASSERT(kIsType<FLOAT, Float32, Float64>);
+
+	return System::IsFinite(in);
+}
+

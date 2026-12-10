@@ -49,9 +49,7 @@ Reflex::File::PersistentPropertySet::PersistentPropertySet(PersistentPropertySet
 
 Reflex::Unretained <Reflex::Object> Reflex::File::PersistentPropertySet::CreateListener(const Function <void(Notification, Key32)> & callback)
 {
-	REFLEX_STATIC_ASSERT(sizeof(UInt32) == sizeof(Notification));
-
-	return m_signal.CreateListener(Reinterpret<Function<void(UInt32,Key32)>>(callback));
+	return m_signal.CreateListener(callback);
 }
 
 bool Reflex::File::PersistentPropertySet::Open(const WString::View & path, Key32 context)

@@ -556,7 +556,7 @@ void WriteBuildSettings(Data::Archive & output, const Context & context, const T
 	WriteList(output, 4, "HEADER_SEARCH_PATHS", PathValues(FlattenPaths(config.GetPaths(true, kIncludeDirectories))));
 	WriteList(output, 4, "OTHER_LDFLAGS", LinkFlags(context, config));
 	if (context.platform.GetPlatform() == kBuildPlatformMacOS)
-		WriteSetting(output, "EXPORTED_SYMBOLS_FILE", RootPath(config.GetPath(kMacOSExportedSymbols)));
+		WriteSetting(output, "EXPORTED_SYMBOLS_FILE", RootPath(config.GetPath(kExportedSymbols)));
 	WriteSetting(output, "GCC_GENERATE_DEBUGGING_SYMBOLS", debug_information ? "YES" : "NO");
 	if (debug_information) WriteSetting(output, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
 	WriteSetting(output, "DEAD_CODE_STRIPPING", dead_strip ? "YES" : "NO");

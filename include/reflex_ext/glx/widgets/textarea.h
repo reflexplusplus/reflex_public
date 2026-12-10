@@ -33,6 +33,8 @@ public:
 
 	TextArea(bool multi_line = false, Key32 textid = kvalue);
 
+	TextArea(System::VirtualKeyboardInputType input_type, Key32 textid = kvalue);
+
 
 
 	//access
@@ -45,11 +47,7 @@ public:
 
 	WString::View GetText() const;
 
-
-
-	//links
-
-	const AlreadyRetained <TextEditBehaviour> behaviour;
+	TextEditBehaviour * QueryTextEditBehaviour();
 
 };
 
@@ -74,14 +72,26 @@ inline void Reflex::GLX::TextArea::ClearText()
 {
 	GLX::ClearText(GetContent());
 
-	behaviour->Update();
+	if (Core::desktop->GetFocus() == GetContent())
+	{
+		if (auto behaviour = QueryTextEditBehaviour())
+		{
+			behaviour->Update();
+		}
+	}
 }
 
 inline void Reflex::GLX::TextArea::SetText(WString && label)
 {
 	GLX::SetText(GetContent(), std::move(label));
 
-	behaviour->Update();
+	if (Core::desktop->GetFocus() == GetContent())
+	{
+		if (auto behaviour = QueryTextEditBehaviour())
+		{
+			behaviour->Update();
+		}
+	}
 }
 
 inline void Reflex::GLX::TextArea::SetText(const WString & label)
@@ -92,4 +102,9 @@ inline void Reflex::GLX::TextArea::SetText(const WString & label)
 inline Reflex::WString::View Reflex::GLX::TextArea::GetText() const
 {
 	return GLX::GetText(GetContent());
+}
+
+inline Reflex::GLX::TextEditBehaviour * Reflex::GLX::TextArea::QueryTextEditBehaviour()
+{
+	return GetContent()->QueryDelegate<TextEditBehaviour>();
 }

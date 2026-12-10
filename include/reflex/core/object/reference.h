@@ -266,8 +266,6 @@ template <class TYPE, Reflex::ReferenceSafeFlags SAFE> REFLEX_INLINE void Reflex
 {
 	auto null = Detail::NullAccess<TYPE,kNullable>::Get();
 
-	Retain(*null);
-
 	Detail::SetReferenceCountedPointer(Base::m_object, null);
 }
 

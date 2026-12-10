@@ -414,6 +414,19 @@ function(reflex_target_set_macos_exported_symbols target symbols)
     set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${symbols}")
 endfunction()
 
+function(reflex_target_set_linux_exported_symbols target symbols)
+    cmake_parse_arguments(PARSE_ARGV 2 ARG "" "CONFIG" "")
+    _reflex_build_require_target("${target}")
+    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        return()
+    endif()
+
+    _reflex_build_config_expression(_configured "${ARG_CONFIG}"
+        "LINKER:--version-script=${symbols}")
+    target_link_options(${target} PRIVATE "${_configured}")
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS "${symbols}")
+endfunction()
+
 function(reflex_target_set_optimization target level)
     cmake_parse_arguments(PARSE_ARGV 2 ARG "" "CONFIG" "")
     _reflex_build_require_target("${target}")

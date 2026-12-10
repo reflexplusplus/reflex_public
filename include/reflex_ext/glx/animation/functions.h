@@ -65,11 +65,11 @@ namespace Reflex::GLX
 
 	//container
 
-	template <class TYPE> auto AddScene(ContainerAnimation & parent, TYPE && child);
+	template <class TYPE> auto AddScene(AnimationContainer & parent, TYPE && child);
 
-	template <class TYPE> auto AddScene(ContainerAnimation & parent, Float32 time, TYPE && child);
+	template <class TYPE> auto AddScene(AnimationContainer & parent, Float32 time, TYPE && child);
 
-	template <class TYPE> auto AddScene(ContainerAnimation & parent, Float32 time, InterpolatedAnimation::Easing easing, TYPE && child);
+	template <class TYPE> auto AddScene(AnimationContainer & parent, Float32 time, InterpolatedAnimation::Easing easing, TYPE && child);
 
 }
 
@@ -112,7 +112,7 @@ inline Reflex::Unretained <Reflex::GLX::InterpolatedAnimation> Reflex::GLX::Crea
 	return Detail::CreatePropertyAnimation(MakeAddress<MarginProperty>(property_id), { &from.near.w, 4 }, { &to.near.w, 4 });
 }
 
-template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(ContainerAnimation & parent, TYPE && scene)
+template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(AnimationContainer & parent, TYPE && scene)
 {
 	auto & ref = Deref(scene);
 
@@ -121,7 +121,7 @@ template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(ContainerAnimatio
 	return AlreadyRetained<NonRefT<decltype(ref)>>(ref);
 }
 
-template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(ContainerAnimation & parent, Float32 time, TYPE && scene)
+template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(AnimationContainer & parent, Float32 time, TYPE && scene)
 {
 	auto & ref = Deref(scene);
 
@@ -132,7 +132,7 @@ template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(ContainerAnimatio
 	return AlreadyRetained<NonRefT<decltype(ref)>>(ref);
 }
 
-template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(ContainerAnimation & parent, Float32 time, InterpolatedAnimation::Easing easing, TYPE && scene)
+template <class TYPE> REFLEX_INLINE auto Reflex::GLX::AddScene(AnimationContainer & parent, Float32 time, InterpolatedAnimation::Easing easing, TYPE && scene)
 {
 	auto & ref = Deref(scene);
 

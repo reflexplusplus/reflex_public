@@ -181,6 +181,10 @@ CString LinkFlags(const TargetConfiguration & config)
 {
 	CString result = ArchitectureFlags(config);
 	if (config.GetProductType() == kOutputType_dynamic_library) result.Append(" -shared");
+	if (auto symbols = Path(config.GetPath(kExportedSymbols)))
+	{
+		result.Append(Join(' ', ShellQuote(Join("-Wl,--version-script=", symbols))));
+	}
 	if (config.GetEnum<RuntimeLibrary>(kRuntimeLibrary, kRuntimeLibraryNames, kRuntimeLibrary_static) == kRuntimeLibrary_static)
 	{
 		result.Append(" -static-libgcc -static-libstdc++");
@@ -396,6 +400,7 @@ bool WriteConfiguration(Data::Archive & output, const Target & target, const Tar
 	Array<CString> order_prerequisites;
 	if (!static_lib)
 	{
+		if (auto symbols = Path(config.GetPath(kExportedSymbols))) link_prerequisites.Append(Join(' ', MakeWord(symbols)));
 		for (auto & dependency : GetLinkDependencies(target, kBuildPlatformLinux))
 		{
 			auto path = MakeWord(DependencyTargetPath(*dependency, config.GetName()));

@@ -96,7 +96,7 @@ bool Reflex::GLX::Paginator::OnEvent(Object & src, Event & e)
 
 		bool y = GetAxis(*this);
 
-		auto [vo,vr] = viewport->GetView();
+		auto [vo,vr] = viewport->coordinates->GetView();
 
 		Detail::PerformStandardScroll(*this, Detail::GetPoint(y, vo), delta.y, y, false, GetModifierKeys(e) & kModifierKeyPrimary);
 

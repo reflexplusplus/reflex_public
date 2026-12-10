@@ -27,13 +27,13 @@ void Reflex::GLX::PlayList::OnBegin()
 	{
 		m_current = scenes.GetFirst();
 
-		ContainerAnimation::Reset(m_current);
+		AnimationContainer::Reset(m_current);
 	}
 }
 
 bool Reflex::GLX::PlayList::OnClock(Float delta)
 {
-	if (ContainerAnimation::Process(m_current, delta))
+	if (AnimationContainer::Process(m_current, delta))
 	{
 		return true;
 	}
@@ -51,7 +51,7 @@ bool Reflex::GLX::PlayList::OnClock(Float delta)
 					{
 						m_current = scenes.GetFirst();
 
-						ContainerAnimation::Reset(m_current);
+						AnimationContainer::Reset(m_current);
 
 						return true;
 					}
@@ -66,7 +66,7 @@ bool Reflex::GLX::PlayList::OnClock(Float delta)
 				{
 					m_current = scenes[idx + 1];
 
-					ContainerAnimation::Reset(m_current);
+					AnimationContainer::Reset(m_current);
 
 					return true;
 				}
@@ -93,7 +93,7 @@ void Reflex::GLX::PlayList::OnSkip()
 		{
 			m_current = *ptr;
 
-			ContainerAnimation::Reset(m_current);
+			AnimationContainer::Reset(m_current);
 		}
 		else
 		{

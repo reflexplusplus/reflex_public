@@ -1,0 +1,8 @@
+{
+    global:
+        InitLibrary;
+        DeinitLibrary;
+        GetVersion;
+    local:
+        *;
+};

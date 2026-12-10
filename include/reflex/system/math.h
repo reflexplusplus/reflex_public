@@ -82,6 +82,11 @@ Float32 Atan2(Float32 y, Float32 x);
 
 Float64 Atan2(Float64 y, Float64 x);
 
+
+bool IsFinite(Float32 value);
+
+bool IsFinite(Float64 value);
+
 REFLEX_END
 
 #ifndef REFLEX_USE_BUILTIN_MATH
@@ -360,4 +365,16 @@ REFLEX_INLINE Reflex::Float32 Reflex::System::Atan2(Float32 y, Float32 x)
 REFLEX_INLINE Reflex::Float64 Reflex::System::Atan2(Float64 y, Float64 x)
 {
 	return std::atan2(y, x);
+}
+
+REFLEX_INLINE bool Reflex::System::IsFinite(Float32 value)
+{
+	auto bits = __builtin_bit_cast(UInt32, value);
+	return (bits & 0x7f800000) != 0x7f800000;
+}
+
+REFLEX_INLINE bool Reflex::System::IsFinite(Float64 value)
+{
+	auto bits = __builtin_bit_cast(UInt64, value);
+	return (bits & 0x7ff0000000000000ull) != 0x7ff0000000000000ull;
 }

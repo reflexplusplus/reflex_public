@@ -19,10 +19,11 @@ reflex_add_app(Widgets
         code/resources.cpp
         code/view.cpp
         code/widgets/button.cpp
-        code/widgets/rotaryslider.cpp
+        code/widgets/rotary_slider.cpp
         code/widgets/dragedit.cpp
         code/widgets/rangebar.cpp
         code/widgets/zone.cpp
+        code/widgets/popup.cpp
     NAME               "Widgets"
     VENDOR             "Reflex++"
     PACKAGE_ID_VENDOR  "reflexplusplus"

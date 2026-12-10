@@ -7346,7 +7346,7 @@ See also Bootstrap::Detail::SetStyle.
 {
 	@WString Description: "#p Base animation container that owns child animations and forwards the same target object to each child.";
 
-	Path: ["Reflex", "GLX", "ContainerAnimation"];
+	Path: ["Reflex", "GLX", "AnimationContainer"];
 
 	Module: ["Reflex", "GLX", "Animation"];
 };

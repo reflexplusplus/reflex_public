@@ -39,16 +39,11 @@ public:
 
 	//setup
 
-	void SetTextConverter(const Function <WString(Float)> & value2text, const Function <Float(const WString&)> & text2value);
-
-
-
-	//setup
+	void SetTextConverter(const Function <WString(Float)> & value2text, const Function <Float(WString::View)> & text2value);
 
 	void SetSensitivity(Float factor) override;
 
 	void SetPrecision(UInt precision);
-
 
 	bool SetRange(Float min, Float max, Float step = 0.0f) override;
 
@@ -70,12 +65,10 @@ private:
 
 	Function <WString(Float)> m_value2text;
 
-	Function <Float(const WString&)> m_text2value;
+	Function <Float(WString::View)> m_text2value;
 
 
 	Float32 m_sensitivity_factor;
-
-	Text m_text;
 
 };
 

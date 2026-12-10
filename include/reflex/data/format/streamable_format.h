@@ -30,7 +30,7 @@ public:
 	static SerializableFormat & null;
 
 
-	enum DeserializeError
+	enum DeserializeError : UInt8
 	{
 		kDeserializeErrorNone,
 		kDeserializeErrorInvalidHeader,

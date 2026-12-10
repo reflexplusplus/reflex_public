@@ -1,4 +1,5 @@
 #include "../../../include/reflex_ext/file/embedded_resource.h"
+#include "reflex_ext/file/memory_file.h"
 
 
 

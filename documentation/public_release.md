@@ -7,9 +7,9 @@ Public releases are built from the licensed export in `reflexplusplus/reflex`.
 Follow [Release protocol v2](release_protocol_v2.md) to prepare and test the
 release in `reflex_master`, then export it to the licensed repository. Run
 **Release Public SDK** (`release_public_sdk.yml`) there and select the preparation
-branch containing the licensed export. The workflow rejects `dev`, `main`, and
-tags. CI reads the release version from the selected revision's root `version.txt`
-and requires a matching, completed changelog.
+branch containing the licensed export. The workflow rejects the licensed
+repository's default branch and tags. CI reads the release version from the
+selected revision's root `version.txt` and requires a matching, completed changelog.
 
 The manual form has three runner checkboxes, all checked by default. Checked
 uses self-hosted runners; unchecked uses GitHub-hosted runners:
@@ -150,12 +150,13 @@ is requested. The workflow then waits until the CLI can discover the release
 through reflexplusplus.dev.
 
 After the website confirms availability, CI squashes the licensed preparation
-commits into a single commit on `dev`, using the version as its subject. The
-squash has the same file tree as the verified preparation commit. CI pushes it
-and its version tag atomically, then creates or updates the notes-only licensed
-release and deletes the remote preparation branch. If someone adds commits to the
-preparation branch during publication, Git rejects the deletion. If `dev` changes
-after the publisher checks it, Git rejects the `dev` and tag update together.
+commits into a single commit on the licensed repository's default branch, using
+the version as its subject. The squash has the same file tree as the verified
+preparation commit. CI pushes it and its version tag atomically, then creates or
+updates the notes-only licensed release and deletes the remote preparation branch.
+If someone adds commits to the preparation branch during publication, Git rejects
+the deletion. If the default branch advances after the publisher checks its tip,
+Git rejects the branch and tag update together.
 
 A failure after public publication can leave the GitHub public release live.
 Existing tags are never moved. Repeating publication is allowed when the

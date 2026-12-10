@@ -3,7 +3,6 @@ package com.reflexplusplus.reflex.sdk
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
-import android.app.ComponentCaller
 import android.app.NativeActivity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -60,9 +59,7 @@ import java.net.URLConnection
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.util.Locale
-import java.util.Timer
 import java.util.concurrent.CountDownLatch
-import kotlin.concurrent.timerTask
 import kotlin.math.floor
 import kotlin.math.min
 import kotlin.time.Duration.Companion.milliseconds
@@ -107,7 +104,7 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	private external fun onBackButtonPressed()
 	external fun onTextInputUpdate(text: String, selectionStart: Int, selectionEnd: Int)
 	external fun onTextInputFinished()
-	external fun onDeepLink(url: String)
+	private external fun onDeepLink(url: String)
 	external fun onUpdateTheme()
 	private external fun notifyResultFromOpenFileDialog(result: Array<ByteArray>?)
 	private external fun notifyResultFromMessageBox(result: Int)
@@ -119,7 +116,10 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	private val clipboardManager by lazy {
 		getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
 	}
-	private var hasRecordingPermission: Boolean? = null
+	private val audioDeviceCallback = object : AudioDeviceCallback() {
+		override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) = onAudioDevicesChanged()
+		override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) = onAudioDevicesChanged()
+	}
 	private val paths = mutableMapOf<String, String>()
 	private var userdataPath: String = ""
 	private var userdocsPath: String = ""
@@ -136,6 +136,10 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	private var resultHandlerCallback: (Int, Intent?) -> Unit = { _, _ -> }
 	private var textInputField: EditText? = null
 	private lateinit var textInputFocusSink: View
+	private val deepLinkLock = Any()
+	private var pendingDeepLink: String? = null
+	private var deepLinkReady = false
+	private var deepLinkDeliveryClosed = false
 
 	// MEMO: the background audio thread cannot be re-enabled while the app in the background,
 	// so if a music player quickly stops and starts the audio while the app is in the background,
@@ -150,15 +154,17 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 		appContext = this
 		super.onCreate(savedInstanceState)
 
-		setupAudioDeviceCallback()
 		gatherUserPaths()
 
 		userdataPath = paths["userdata"] ?: throw IllegalStateException("Your filepaths.xml should have a userdata path defined")
 		userdocsPath = paths["userdocs"] ?: throw IllegalStateException("Your filepaths.xml should have a userdocs path defined")
 
+		intent?.dataString?.let(::receiveDeepLink)
+
 		// Scaling is not supported for now, but easy to implement: https://developer.android.com/develop/ui/views/touch-and-input/gestures/scale
 		onCodeReady(intScreenDensity)
 		devLog("onCodeReady: density=${realScreenDensity}, rounded to $intScreenDensity")
+		audioManager.registerAudioDeviceCallback(audioDeviceCallback, Handler(Looper.getMainLooper()))
 
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { onBackButtonPressed() }
@@ -172,11 +178,6 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 			isFocusableInTouchMode = true
 		}
 		addContentView(textInputFocusSink, ViewGroup.LayoutParams(1, 1))
-
-		if (intent?.data != null) {
-			onDeepLink(intent.data.toString())
-		}
-
 	}
 
 
@@ -190,9 +191,40 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	override fun onNewIntent(newIntent: Intent?) {
 		super.onNewIntent(newIntent)
 
-		if (newIntent?.data != null) {
-			onDeepLink(newIntent.data.toString())
+		newIntent?.dataString?.let(::receiveDeepLink)
+	}
+
+
+	override fun onDestroy() {
+		audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
+		synchronized(deepLinkLock) {
+			deepLinkDeliveryClosed = true
+			pendingDeepLink = null
 		}
+		super.onDestroy()
+	}
+
+
+	private fun receiveDeepLink(url: String) {
+		val ready = synchronized(deepLinkLock) {
+			if (deepLinkDeliveryClosed) return
+			if (!deepLinkReady) pendingDeepLink = url
+			deepLinkReady
+		}
+		if (ready) onDeepLink(url)
+	}
+
+
+	@Suppress("unused") // Called on the Reflex thread after app initialization
+	private fun onAppInitialised() {
+		val url = synchronized(deepLinkLock) {
+			if (deepLinkDeliveryClosed) return
+			deepLinkReady = true
+			val pending = pendingDeepLink
+			pendingDeepLink = null
+			pending
+		}
+		if (url != null) onDeepLink(url)
 	}
 
 
@@ -203,6 +235,18 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	}
 
 
+	@Suppress("unused", "DEPRECATION") // Used from C++
+	@SuppressLint("GestureBackNavigation")
+	private fun performDefaultBackNavigation() {
+		runOnUiThread {
+			if (!isFinishing && !isDestroyed) {
+				// The Back callback already intercepted this event. Call the platform fallback directly.
+				super.onBackPressed()
+			}
+		}
+	}
+
+
 	protected open fun getApplicationLabel(): String {
 		val implementedClassName = javaClass.getPackage()?.name
 		return implementedClassName ?: localClassName
@@ -210,19 +254,28 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 
 
 	private fun launchForResult(intent: Intent, onResult: (Int, Intent?) -> Unit) {
-		resultHandlerCallback = onResult
-		startActivityForResult(intent, kLaunchForResultRequestCode)
+		runOnUiThread {
+			try {
+				resultHandlerCallback = onResult
+				startActivityForResult(intent, kLaunchForResultRequestCode)
+			} catch (e: RuntimeException) {
+				resultHandlerCallback = { _, _ -> }
+				devWarn("Unable to launch the file picker: ${e.message}")
+				onResult(RESULT_CANCELED, null)
+			}
+		}
 	}
 
 
-	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?, caller: ComponentCaller) {
+	@Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
 		if (requestCode == kLaunchForResultRequestCode) {
 			val cb = resultHandlerCallback
 			resultHandlerCallback = { _, _ -> }
 			cb(resultCode, data)
 		}
 
-		super.onActivityResult(requestCode, resultCode, data, caller)
+		super.onActivityResult(requestCode, resultCode, data)
 	}
 
 
@@ -606,21 +659,21 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	}
 
 
-	private fun hasRecordingPermission(): Boolean {
-		if (hasRecordingPermission == null) {
-			hasRecordingPermission = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-		}
-		return hasRecordingPermission!!
-	}
-
-
 	@Suppress("unused") // Used from C++
 	fun requestRecordingPermission(): Boolean {
-		val result = hasRecordingPermission()
-		if (!result) {
-			requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), kPermissionRequestCode)
+		val permission = Manifest.permission.RECORD_AUDIO
+		if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return true
+
+		runOnUiThread {
+			if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+				onRecordingPermissionResult(true)
+			} else if (isFinishing || isDestroyed) {
+				onRecordingPermissionResult(false)
+			} else {
+				requestPermissions(arrayOf(permission), kPermissionRequestCode)
+			}
 		}
-		return result
+		return false
 	}
 
 
@@ -628,12 +681,10 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 		if (requestCode == kPermissionRequestCode) {
 			// Check if the permission was granted
 			if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-				hasRecordingPermission = true
 				onRecordingPermissionResult(true)
 			}
 			else {
 				Log.d(this.javaClass.canonicalName, "Permission for audio recording has been refused, inputs will not be presented")
-				hasRecordingPermission = false
 				onRecordingPermissionResult(false)
 			}
 		}
@@ -651,21 +702,6 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 		}
 
 		return insets
-	}
-
-
-	private fun setupAudioDeviceCallback() {
-		// Note that we will immediately receive a call to onDevicesAdded with the list of
-		// devices which are currently connected.
-		audioManager.registerAudioDeviceCallback(object : AudioDeviceCallback() {
-			override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-				Timer().schedule(timerTask { onAudioDevicesChanged() }, 0)
-			}
-
-			override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-				Timer().schedule(timerTask { onAudioDevicesChanged() }, 0)
-			}
-		}, null)
 	}
 
 
@@ -856,7 +892,11 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 				return@callback
 			}
 
-			val fileUris = allUrisInResult(data) ?: return@callback
+			val fileUris = allUrisInResult(data)
+			if (fileUris == null) {
+				notifyResultFromOpenFileDialog(null)
+				return@callback
+			}
 			for (uri in fileUris) {
 				contentResolver.takePersistableUriPermission(uri, permission)
 			}

@@ -1,4 +1,5 @@
 #include "../../../../include/reflex_ext/glx/functions/bitmap.h"
+#include "../../../../include/reflex/simd/functions.h"
 
 
 
@@ -53,13 +54,40 @@ Reflex::System::RawBitmap Reflex::GLX::CropBitmap(const System::BitmapInfo & inf
 	return rtn;
 }
 
+REFLEX_BEGIN_INTERNAL(Reflex::GLX)
+
+bool HasValidBitmapData(const System::BitmapInfo & info, Data::Archive::View data)
+{
+	if (info.format >= System::kNumImageFormat || info.pixel_density <= 0 || info.size.w <= 0 || info.size.h <= 0) return false;
+
+	auto stride = UInt64(info.size.w) * info.pixel_density * System::kBPP[info.format];
+	auto height = UInt64(info.size.h) * info.pixel_density;
+
+	return stride <= data.size && height <= data.size && stride * height == data.size;
+}
+
+SIMD::FloatV4 InterpolateBitmapCubic(Float32 fraction, const SIMD::FloatV4 & p0, const SIMD::FloatV4 & p1, const SIMD::FloatV4 & p2, const SIMD::FloatV4 & p3)
+{
+	const SIMD::FloatV4 half(0.5f);
+	const SIMD::FloatV4 t(fraction);
+	auto first_slope = (p2 - p0) * half;
+	auto last_slope = (p3 - p1) * half;
+	auto delta = p2 - p1;
+	auto quadratic = delta + delta + delta - first_slope - first_slope - last_slope;
+	auto cubic = first_slope + last_slope - delta - delta;
+
+	return p1 + t * (first_slope + t * (quadratic + t * cubic));
+}
+
+REFLEX_END_INTERNAL
+
 Reflex::System::RawBitmap Reflex::GLX::HalveBitmap(const System::BitmapInfo & info, Data::Archive::View data)
 {
 	System::RawBitmap rtn;
 
 	rtn.a = info;
 
-	if (Detail::VerifyBitmap(info, data))
+	if (HasValidBitmapData(info, data))
 	{
 		Data::Archive & output = rtn.b;
 
@@ -68,7 +96,7 @@ Reflex::System::RawBitmap Reflex::GLX::HalveBitmap(const System::BitmapInfo & in
 		rtn.a.size.w /= 2;
 		rtn.a.size.h /= 2;
 
-		Detail::AllocateBitmap(rtn.a, output);
+		if (!rtn.a.size.w || !rtn.a.size.h) return rtn;
 
 		UInt pixel_density = info.pixel_density;
 
@@ -78,6 +106,8 @@ Reflex::System::RawBitmap Reflex::GLX::HalveBitmap(const System::BitmapInfo & in
 		UInt rowsize = info.size.w * nchn * pixel_density;
 
 		UInt halfrowsize = pixw * nchn;
+
+		output.SetSize<kAllocateExact>(halfrowsize * pixh);
 
 		REFLEX_LOOP(y, pixh)
 		{
@@ -104,6 +134,75 @@ Reflex::System::RawBitmap Reflex::GLX::HalveBitmap(const System::BitmapInfo & in
 	}
 
 	return rtn;
+}
+
+Reflex::Data::Archive Reflex::GLX::RotateBitmap(const System::BitmapInfo & info, Data::Archive::View data, Float32 turns, const Colour & background)
+{
+	if ((info.format != System::kImageFormatRGBA && info.format != System::kImageFormatBGRA) || !HasValidBitmapData(info, data)) return {};
+	if (!IsFinite(turns) || !IsFinite(background.r) || !IsFinite(background.g) || !IsFinite(background.b) || !IsFinite(background.a)) return {};
+
+	auto width = info.size.w * info.pixel_density;
+	auto height = info.size.h * info.pixel_density;
+	auto stride = UInt(width) * 4;
+	auto center_x = Float64(width - 1) * 0.5;
+	auto center_y = Float64(height - 1) * 0.5;
+	auto radians = Float64(turns) * k2Pi;
+	auto sine = Sin(radians);
+	auto cosine = Cos(radians);
+
+	bool bgra = info.format == System::kImageFormatBGRA;
+	const SIMD::FloatV4 background_pixel(
+		Clip(bgra ? background.b : background.r, 0.0f, 1.0f),
+		Clip(background.g, 0.0f, 1.0f),
+		Clip(bgra ? background.r : background.b, 0.0f, 1.0f),
+		Clip(background.a, 0.0f, 1.0f));
+	const SIMD::FloatV4 byte_scale(255.0f);
+	const SIMD::FloatV4 normalize(1.0f / 255.0f);
+	const SIMD::FloatV4 round_to_nearest(0.5f);
+
+	auto sample = [&](Int64 x, Int64 y)
+	{
+		if (x < 0 || x >= width || y < 0 || y >= height) return background_pixel;
+
+		auto pixel = data.data + UInt(y) * stride + UInt(x) * 4;
+		return SIMD::FloatV4(pixel[0], pixel[1], pixel[2], pixel[3]) * normalize;
+	};
+
+	Data::Archive output;
+	output.SetSize<kAllocateExact>(data.size);
+
+	auto destination = output.GetData();
+
+	REFLEX_LOOP(y, height)
+	{
+		auto row_y = Float64(y) - center_y;
+		auto row_x_offset = center_x - row_y * sine;
+		auto row_y_offset = center_y + row_y * cosine;
+
+		REFLEX_LOOP(x, width)
+		{
+			auto column_x = Float64(x) - center_x;
+			auto source_x = column_x * cosine + row_x_offset;
+			auto source_y = column_x * sine + row_y_offset;
+			auto left = Int64(RoundDown(source_x));
+			auto top = Int64(RoundDown(source_y));
+			auto fraction_x = Float32(source_x - left);
+			auto fraction_y = Float32(source_y - top);
+
+			auto sample_row = [&](Int64 row)
+			{
+				return InterpolateBitmapCubic(fraction_x, sample(left - 1, row), sample(left, row), sample(left + 1, row), sample(left + 2, row));
+			};
+
+			auto colour = InterpolateBitmapCubic(fraction_y, sample_row(top - 1), sample_row(top), sample_row(top + 1), sample_row(top + 2));
+			auto clamped = SIMD::Min(SIMD::Max(colour, SIMD::kfZero), SIMD::kfOne);
+			auto pixel = SIMD::Truncate(clamped * byte_scale + round_to_nearest);
+
+			REFLEX_LOOP(channel, 4) *destination++ = UInt8(pixel[channel]);
+		}
+	}
+
+	return output;
 }
 
 Reflex::Data::Archive Reflex::GLX::BilinearResizeBitmap(const System::BitmapInfo & source_info, ArrayView <UInt8> source, UInt w, UInt h)

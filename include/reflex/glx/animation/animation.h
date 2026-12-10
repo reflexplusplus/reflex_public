@@ -79,7 +79,7 @@ protected:
 
 private:
 
-	friend class ContainerAnimation;
+	friend class AnimationContainer;
 
 
 	bool Begin(Float delta);

@@ -704,7 +704,7 @@ struct FormatHolder
 			AddKnown<Data::CStringProperty>(rules, kXcodeIconProperties[index]);
 			AddKnown<Data::Int32Property>(rules, kXcodeMinimumVersionProperties[index]);
 			AddKnown<Data::Float32Property>(rules, kXcodeMinimumVersionProperties[index]);
-			if (platform == kBuildPlatformMacOS) AddKnown<Data::CStringProperty>(rules, kMacOSExportedSymbols);
+			if (platform == kBuildPlatformMacOS) AddKnown<Data::CStringProperty>(rules, kExportedSymbols);
 			else AddKnown<Data::CStringProperty>(rules, kXcodeLaunchScreenProperty);
 			break;
 		}
@@ -728,6 +728,7 @@ struct FormatHolder
 
 		case kBuildPlatformLinux:
 			AddAppendableStrings(rules, kPkgConfig);
+			AddKnown<Data::CStringProperty>(rules, kExportedSymbols);
 			AddKnown<Data::CStringProperty>(rules, kLinuxIcon);
 			AddKnown<Data::CStringProperty>(rules, kLinuxPackageId);
 			AddKnown<Data::CStringProperty>(rules, kLinuxPackageMaintainer);
@@ -870,7 +871,7 @@ void ExportDocumentationSymbolsImpl(const WString & folder)
 		kPkgConfig, kLinuxIcon, kLinuxPackageId, kLinuxPackageMaintainer,
 		kLinuxPackageDescription, kLinuxDebPackage, kLinuxDebDependencies,
 		kWarningLevel, kOptimization, kFloatingPoint, kRuntimeLibrary,
-		kDebugInformation, kDeadStrip, kMacOSExportedSymbols,
+		kDebugInformation, kDeadStrip, kExportedSymbols,
 		kMacOSBuildAllArchitectures, kWindowsSdk, kCMakeIdentifier,
 		kCMakeFindPackages, kCMakeIncludes, kCMakeVariables,
 		kXcodeFrameworkProperties[0], kXcodeArcProperties[0],

@@ -21,11 +21,11 @@ namespace Reflex::GLX
 //
 //Multi
 
-class Reflex::GLX::Multi : public ContainerAnimation
+class Reflex::GLX::Multi : public AnimationContainer
 {
 public:
 
-	REFLEX_OBJECT(Multi, ContainerAnimation);
+	REFLEX_OBJECT(Multi, AnimationContainer);
 
 
 

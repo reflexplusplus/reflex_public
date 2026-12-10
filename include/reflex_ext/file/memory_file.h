@@ -1,6 +1,6 @@
 #pragma once
 
-#include "../detail/memory_stream.h"
+#include "detail/memory_stream.h"
 
 
 

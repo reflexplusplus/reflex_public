@@ -1,6 +1,12 @@
 #pragma once
 
+#include "reflex_ext/data/hash.h"
+#include "reflex_ext/file/memory_file.h"
 #include "reflex_ext/bootstrap.h"
+
+
+
+
 
 namespace ReflexCLI
 {

@@ -52,6 +52,8 @@ public:
 
 	void Clear();
 
+	void AddPanel(WillRetain <Object> tab, WillRetain <Object> content, Key32 style_id, Key32 tab_style_id);
+
 	AlreadyRetained <Object> AddPanel(const WString::View & label, WillRetain <Object> content, Key32 style_id = kcontent, Key32 tab_style_id = ktab);
 
 	void RemovePanel(UInt idx);
@@ -80,8 +82,23 @@ private:
 
 	Orientation m_content_alignment;
 
-	Array < Pair <Reference <Button>, Key32> > m_tabs;
+	Array < Pair <Reference <Object>, Key32> > m_tabs;
 
 };
 
 REFLEX_SET_TRAIT(Reflex::GLX::TabGroup, IsSingleThreadExclusive);
+
+
+
+
+//
+//impl
+
+inline Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::TabGroup::AddPanel(const WString::View & label, WillRetain <Object> content, Key32 style_id, Key32 tab_style_id)
+{
+	auto tab = New<Button>(label);
+
+	AddPanel(tab, content, style_id, tab_style_id);
+
+	return tab;
+}

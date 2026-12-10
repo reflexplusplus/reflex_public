@@ -85,16 +85,16 @@ public:
 
 	//coordinates
 
-	void SetPosition(const System::fPoint & point);
+	void SetPosition(System::fPoint point);
 
-	void SetSize(const System::fSize & size);
+	void SetSize(System::fSize size);
 
 	void SetRect(const System::fRect & rect);
 
 	const System::fRect & GetRect() const;
 
 
-	void SetScale(const System::fSize & scale);
+	void SetScale(System::fSize scale);
 
 	const System::fSize & GetScale() const;
 
@@ -248,6 +248,8 @@ private:
 
 	void FastRefresh();
 
+	void RedrawRecursive(UInt8 flags);
+
 
 
 	AlreadyRetained <GLX::WindowClient> m_window;
@@ -268,12 +270,13 @@ private:
 
 	bool m_draw_with_zindex;//children
 
-	bool m_redraw;
+	UInt8 m_redraw_flags;
 
 
 	System::fRect m_rect;
 
 	System::fSize m_scale;
+
 
 
 	AccommodateFn m_accommodate = nullptr;
@@ -307,7 +310,7 @@ public:
 
 	virtual void OnAlign(const System::fSize & size, Float & contenth) {}
 
-	virtual void OnRedraw(RenderContext & ctx) {}
+	virtual void OnRedraw(RenderContext & ctx, UInt8 flags) {}
 
 
 	const bool responsive;		//TEMP TRANSITION, unifying with Layer state
@@ -352,11 +355,9 @@ REFLEX_INLINE void Reflex::GLX::Core::Object::Draw(RenderContext & ctx)
 {
 	REFLEX_ASSERT(Context::IsActive());
 
-	if (m_redraw) m_renderer->OnRedraw(ctx);
+	if (auto flags = Poll(m_redraw_flags)) m_renderer->OnRedraw(ctx, flags);
 
 	m_renderer->Render(ctx.transform, { 1.0f, 1.0f, 1.0f, 1.0f });
-	
-	m_redraw = false;
 }
 
 REFLEX_INLINE void Reflex::GLX::Core::Object::FastRefresh()

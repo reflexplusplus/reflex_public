@@ -16,6 +16,7 @@ namespace Reflex::GLX
 	{
 		Size size;
 		Size pixel_size;
+		UInt8 redraw_flags = 0;
 	};
 
 	struct CanvasContext : CanvasProperties

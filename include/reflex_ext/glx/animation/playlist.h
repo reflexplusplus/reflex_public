@@ -21,11 +21,11 @@ namespace Reflex::GLX
 //
 //PlayList
 
-class Reflex::GLX::PlayList : public ContainerAnimation
+class Reflex::GLX::PlayList : public AnimationContainer
 {
 public:
 
-	REFLEX_OBJECT(PlayList, ContainerAnimation);
+	REFLEX_OBJECT(PlayList, AnimationContainer);
 
 
 

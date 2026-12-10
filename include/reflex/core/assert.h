@@ -15,7 +15,7 @@
 
 #define REFLEX_ASSERT(...) REFLEX_ASSERT_EX(__VA_ARGS__, REFLEX_STRINGIFY(__VA_ARGS__))
 
-#define REFLEX_ASSERT_MAINTHREAD(msg) REFLEX_ASSERT_EX(Reflex::System::GetThreadID() == Reflex::kMainThreadID, msg);
+#define REFLEX_ASSERT_MAINTHREAD(msg) REFLEX_ASSERT_EX(Reflex::System::GetThreadID() == Reflex::GetMainThreadID(), msg);
 
 #else
 
@@ -33,6 +33,18 @@
 //
 //impl
 
+REFLEX_NS(Reflex::Detail)
+
+#if REFLEX_DEBUG
+void DebugLog(bool brk, const char * msg, const char * file, UInt32 line);
+#else
+inline void DebugLog(bool brk, const char * msg, const char * file, UInt32 line) {}
+#endif
+
+extern UIntNative g_mainthreadid;	//set by framework, do not modify
+
+REFLEX_END
+
 REFLEX_NS(Reflex)
 
 #if REFLEX_DEBUG
@@ -41,6 +53,6 @@ void DebugLog(bool brk, const char * msg, const char * file, UInt32 line);
 inline void DebugLog(bool brk, const char * msg, const char * file, UInt32 line) {}
 #endif
 
-extern const UIntNative kMainThreadID;
+inline const UIntNative GetMainThreadID() { return Detail::g_mainthreadid; }
 
 REFLEX_END

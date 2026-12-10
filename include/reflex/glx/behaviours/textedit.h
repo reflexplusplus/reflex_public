@@ -26,10 +26,8 @@ namespace Reflex::GLX
 		REFLEX_USE_ENUM(System, VirtualKeyboardInputType);
 
 
-		[[nodiscard]] static Unretained <TextEditBehaviour> Create(Key32 dataid = kvalue);
+		[[nodiscard]] static Unretained <TextEditBehaviour> Create(Key32 dataid = kvalue, VirtualKeyboardInputType input_type = kVirtualKeyboardInputNormal);
 
-
-		virtual void SetInputType(VirtualKeyboardInputType type) = 0;	//TODO currently kVirtualKeyboardInputMultiLine is ignored, that depends on Text type
 
 		virtual void SetTabSpaces(UInt8 spaces) = 0;	//0 for tab
 

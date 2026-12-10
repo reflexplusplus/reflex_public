@@ -11,7 +11,9 @@
 namespace Reflex::GLX
 {
 
-	class ContainerAnimation;
+	class AnimationContainer;
+
+	typedef AnimationContainer ContainerAnimation [[deprecated("use AnimationContainer")]];
 
 }
 
@@ -19,15 +21,15 @@ namespace Reflex::GLX
 
 
 //
-//ContainerAnimation
+//AnimationContainer
 
-class Reflex::GLX::ContainerAnimation : public Animation
+class Reflex::GLX::AnimationContainer : public Animation
 {
 public:
 
-	REFLEX_OBJECT(ContainerAnimation, Animation);
+	REFLEX_OBJECT(AnimationContainer, Animation);
 
-	static ContainerAnimation & null;
+	static AnimationContainer & null;
 
 	
 
@@ -49,7 +51,7 @@ protected:
 
 	//callbacks
 
-	ContainerAnimation();
+	AnimationContainer();
 
 	virtual void OnClear() {}
 
@@ -74,4 +76,4 @@ private:
 
 };
 
-REFLEX_SET_TRAIT(Reflex::GLX::ContainerAnimation, IsSingleThreadExclusive)
+REFLEX_SET_TRAIT(Reflex::GLX::AnimationContainer, IsSingleThreadExclusive)

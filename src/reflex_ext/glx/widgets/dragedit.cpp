@@ -17,7 +17,7 @@ template <UInt PRECISION> WString Value2Text(Float value)
 	return ToWString(value, PRECISION);
 }
 
-Float Text2Value(const WString & text)
+Float Text2Value(WString::View text)
 {
 	return ToFloat32(ToCString(text));
 }
@@ -40,8 +40,7 @@ Reflex::GLX::DragEdit::~DragEdit()
 Reflex::GLX::DragEdit::DragEdit()
 	: m_value2text(Bind(&Value2Text<0>, _P1)),
 	m_text2value(Bind(&Text2Value, _P1)),
-	m_sensitivity_factor(2.0f),
-	m_text(false)
+	m_sensitivity_factor(2.0f)
 {
 	SetEventDelegate(*this, kZeroKey, [this](Object & src, Event & e)
 	{
@@ -65,7 +64,7 @@ Reflex::GLX::DragEdit::DragEdit()
 
 					if (stage != kTransactionStageCancel)
 					{
-						SetValueTransacted(m_text2value(m_text.GetView()));
+						SetValueTransacted(m_text2value(GetText(*this)));
 					}
 				}
 
@@ -92,15 +91,12 @@ Reflex::GLX::DragEdit::DragEdit()
 		return false;
 	});
 
-	SetProperty(kvalue, m_text);
-
 	Update();
 }
 
-void Reflex::GLX::DragEdit::SetTextConverter(const Function <WString(Float)> & value2text, const Function <Float(const WString&)> & text2value)
+void Reflex::GLX::DragEdit::SetTextConverter(const Function <WString(Float)> & value2text, const Function <Float(WString::View)> & text2value)
 {
 	m_value2text = value2text;
-
 	m_text2value = text2value;
 
 	Update();
@@ -154,7 +150,5 @@ bool Reflex::GLX::DragEdit::SetValue(Float value)
 
 void Reflex::GLX::DragEdit::OnUpdate()
 {
-	m_text.SetValue(m_value2text(GetValue()));
-
-	Accommodate();
+	SetText(*this, m_value2text(GetValue()));
 }

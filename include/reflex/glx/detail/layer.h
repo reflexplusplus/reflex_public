@@ -86,9 +86,9 @@ public:
 		OnAlign(*this, object_data, size, contenth);
 	}
 
-	REFLEX_INLINE Unretained <System::Renderer::Graphic> Redraw(Object & object_data, Size pixelsize) const
+	REFLEX_INLINE Unretained <System::Renderer::Graphic> Redraw(Object & object_data, Size pixelsize, UInt8 flags) const
 	{
-		return OnRedraw(*this, object_data, pixelsize, 0);
+		return OnRedraw(*this, object_data, pixelsize, flags);
 	}
 
 

@@ -58,7 +58,7 @@ public:
 
 protected:
 
-	virtual void OnSetStyle(const Style & style) override;
+	void OnSetStyle(const Style & style) override;
 
 };
 
@@ -94,6 +94,6 @@ public:
 
 protected:
 
-	virtual void OnSetStyle(const Style & style) override;
+	void OnSetStyle(const Style & style) override;
 
 };
