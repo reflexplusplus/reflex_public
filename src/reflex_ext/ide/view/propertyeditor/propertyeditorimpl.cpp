@@ -170,37 +170,9 @@ PropertyEditorImpl::PropertyEditorImpl(const Data::Detail::StandardPropertySheet
 	//}
 
 
-	SetStyle(styles);
+	GLX::SetText(m_add_property, L"Add");
 
-	auto bar = styles[K32("Bar")];
-
-	m_styles.nodes = styles[K32("Nodes")];
-
-	m_styles.properties = styles[K32("Properties")];
-
-	m_styles.attribute = m_styles.properties[GLX::kitem];
-
-	m_styles.button = bar[K32("Button")];
-
-
-	//m_nodes_bar.SetStyle(bar);
-
-	m_tree.SetStyle(*m_styles.nodes);
-
-	m_properties_bar.SetStyle(bar);
-
-	m_properties.SetStyle(*m_styles.properties);
-
-	//Init(m_root, m_styles.button, L"Root");
-
-	//Init(m_add_child, m_styles.button, L"Add");
-
-	//Init(m_delete, m_styles.button, L"Remove");
-
-
-	GLX::Init(m_add_property, m_styles.button, L"Add");
-
-	GLX::Init(m_remove_property, m_styles.button, L"Remove");
+	GLX::SetText(m_remove_property, L"Remove");
 
 
 	Data::SetBool(m_tree, GLX::kfocusable, true);
@@ -219,7 +191,7 @@ PropertyEditorImpl::PropertyEditorImpl(const Data::Detail::StandardPropertySheet
 
 		for (auto & i : groups)
 		{
-			GLX::AddInline(m_property_groups, GLX::Init(New<GLX::Button>(i), m_styles.button))->id = i;
+			GLX::AddInline(m_property_groups, New<GLX::Button>(i))->id = i;
 		}
 		
 		m_property_group = m_property_groups.GetFirst()->id;
@@ -235,6 +207,8 @@ PropertyEditorImpl::PropertyEditorImpl(const Data::Detail::StandardPropertySheet
 	GLX::AddInline(*this, m_properties_area);
 	GLX::AddInlineFlex(*this, m_tree);
 
+	SetStyle(styles);
+
 	EnableOnAttachDetachWindow();
 }
 
@@ -243,6 +217,26 @@ PropertyEditorImpl::~PropertyEditorImpl()
 	Release(ide_styles);
 	
 	Release(interface);
+}
+
+void PropertyEditorImpl::OnSetStyle(const GLX::Style & style)
+{
+	PropertyEditor::OnSetStyle(style);
+
+	auto bar = style["Bar"];
+	auto button = bar["Button"];
+	auto properties = style["Properties"];
+	m_attribute_style = properties[GLX::kitem];
+
+	m_tree.SetStyle(style["Nodes"]);
+	m_properties_bar.SetStyle(bar);
+	m_properties.SetStyle(properties);
+	m_add_property.SetStyle(button);
+	m_remove_property.SetStyle(button);
+	for (auto & group : m_property_groups)
+	{
+		group.SetStyle(button);
+	}
 }
 
 void PropertyEditorImpl::Clear()
@@ -1011,7 +1005,7 @@ void PropertyEditorImpl::PopulateProperties()
 
 	auto list = m_properties.GetContent();
 
-	GLX::Detail::Recycler recycler(list, m_styles.attribute, [this]()
+	GLX::Detail::Recycler recycler(list, m_attribute_style, [this]()
 	{
 		return Cast<GLX::Object>(REFLEX_CREATE(Attribute, *this));
 	});

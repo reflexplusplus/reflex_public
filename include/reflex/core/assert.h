@@ -53,6 +53,6 @@ void DebugLog(bool brk, const char * msg, const char * file, UInt32 line);
 inline void DebugLog(bool brk, const char * msg, const char * file, UInt32 line) {}
 #endif
 
-inline const UIntNative GetMainThreadID() { return Detail::g_mainthreadid; }
+inline UIntNative GetMainThreadID() { return Detail::g_mainthreadid; }
 
 REFLEX_END

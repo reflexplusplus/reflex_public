@@ -283,7 +283,9 @@ void AbstractFilesView::OnPopulate(File::ResourcePool & resourcepool, UInt start
 
 		auto & object = *token.object;
 
-		i = GLX::Init(Detail::CreateInfoItem(ToWString(ToView(object.object_t->tname)), token.path, true), m_item_style);
+		i = Detail::CreateInfoItem(ToWString(ToView(object.object_t->tname)), token.path, true);
+		
+		i->SetStyle(m_item_style);
 
 		i->SetState(Detail::kItemStates[2 - token.attributes.status]);
 	}
@@ -301,7 +303,9 @@ void FileSystemView::OnPopulate(File::ResourcePool & resourcepool, UInt start, A
 
 		auto type = ToWString(ToView(locator.object_t->tname));
 
-		i = GLX::Init(Detail::CreateInfoItem(ToWString(idx--), type, false), m_item_style);
+		i = Detail::CreateInfoItem(ToWString(idx--), type, false);
+
+		i->SetStyle(m_item_style);
 	}
 }
 

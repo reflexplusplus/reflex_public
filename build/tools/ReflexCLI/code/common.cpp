@@ -90,15 +90,13 @@ Reflex::WString ReflexCLI::MakeReflexExecutablePath(WString::View reflex_path)
 #endif
 }
 
-bool ReflexCLI::RunCommand(const WString & path, ArrayView <WString> args, System::FileHandle * std_out)
+Reflex::Optional <Reflex::Int32> ReflexCLI::RunCommandEx(const WString & path, ArrayView <WString> args, System::FileHandle * std_out)
 {
 	auto process = Make<System::Process>(path, args, System::Process::Options{ .std_out = std_out, .std_err = std_out });
 
 	process->Wait();
 
-	auto exit_code = process->GetExitCode();
-	
-	return exit_code && exit_code.value == 0;
+	return process->GetExitCode();
 }
 
 void ReflexCLI::ThrowError(CString::View msg, CString::View error)

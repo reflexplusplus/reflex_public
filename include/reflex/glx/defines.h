@@ -145,12 +145,6 @@ namespace Reflex::GLX
 
 REFLEX_NS(Reflex::GLX)
 
-[[deprecated("Use kTransactionStageNull")]] constexpr auto kTransactionNull = kTransactionStageNull;
-[[deprecated("Use kTransactionStageBegin")]] constexpr auto kTransactionBegin = kTransactionStageBegin;
-[[deprecated("Use kTransactionStagePerform")]] constexpr auto kTransactionPerform = kTransactionStagePerform;
-[[deprecated("Use kTransactionStageEnd")]] constexpr auto kTransactionEnd = kTransactionStageEnd;
-[[deprecated("Use kTransactionStageCancel")]] constexpr auto kTransactionCancel = kTransactionStageCancel;
-
 REFLEX_DECLARE_KEY32(id);
 REFLEX_DECLARE_KEY32(data);
 REFLEX_DECLARE_KEY32(value);

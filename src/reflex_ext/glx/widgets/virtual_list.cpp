@@ -14,12 +14,15 @@ struct VirtualListComputedStyle : public Reflex::Object
 	VirtualListComputedStyle(const Style & style)
 		: item(style[K32("item")])
 		, item_size(item ? Detail::Compile<Detail::ComputedStyle>(item)->GetMinMax().a : MakeSize(20.0f))
+		, grid(Detail::GetBool(style, K32("grid")))
 	{
 	}
 
 	const ConstAlreadyRetained <Style> item;
 
 	const Size item_size;
+
+	const bool grid;
 };
 
 Pair <UInt,UInt> GetRange(const Map <UInt> & selection, UInt start, UInt range)
@@ -48,17 +51,37 @@ Reflex::GLX::VirtualList::VirtualList()
 		{
 			Pair <AccommodateFn,AlignFn> OnRebuild(GLX::Object & object, UInt8 layout_flags) override
 			{
-				if (Cast<VirtualList>(object)->m_pcallback)
+				auto & list = *Cast<VirtualList>(object);
+
+				if (list.m_pcallback)
 				{
 					bool yaxis = BitCheck(layout_flags, Detail::kStandardLayoutY);
 
-					return CastLayoutFns<VirtualList>(yaxis ? &OnAccommodate<true> : &OnAccommodate<false>, yaxis ? &OnAlign<true> : &OnAlign<false>);
+					if (list.m_grid)
+					{
+						if (yaxis)
+						{
+							return CastLayoutFns<VirtualList>(&OnAccommodate<false, true>, &OnAlign<false, true>);
+						}
+						else
+						{
+							return CastLayoutFns<VirtualList>(&OnAccommodate<true, true>, &OnAlign<true, true>);
+						}
+					}
+					else if (yaxis)
+					{
+						return CastLayoutFns<VirtualList>(&OnAccommodate<true, false>, &OnAlign<true, false>);
+					}
+					else
+					{
+						return CastLayoutFns<VirtualList>(&OnAccommodate<false, false>, &OnAlign<false, false>);
+					}
 				}
 				else
 				{
 					return
 					{
-						[](GLX::Object & object, bool & isresponsive, System::fSize & contentsize) {},
+						[](GLX::Object & object, bool & isresponsive, Size & contentsize) {},
 						[](GLX::Object & object, bool isresponsive, Float & contenth) {}
 					};
 				}
@@ -68,6 +91,8 @@ Reflex::GLX::VirtualList::VirtualList()
 		return New<Layout>();
 	})
 	, m_itemsize({ 20.0f, 20.0f })
+	, m_grid(false)
+	, m_grid_span(1)
 	, m_pcallback(nullptr)
 	, m_nitem(0)
 	, m_visible({ 0,-1 })
@@ -200,13 +225,25 @@ void Reflex::GLX::VirtualList::OnReveal(UInt idx)
 {
 	auto viewport = GetContainingViewPort(*this);
 
-	auto y = GetAxis(*this);
-
 	if (viewport->GetContent().Adr() == this)
 	{
-		auto itemsize = Detail::GetSize(y, m_itemsize);
+		bool scroll_y = GetAxis(*this) != m_grid;
 
-		viewport->Reveal(y, idx * itemsize, itemsize, itemsize);
+		auto itemsize = Detail::GetSize(scroll_y, m_itemsize);
+
+		Float position;
+
+		if (m_grid)
+		{
+			auto padding = GetComputedStyle()->GetPadding();
+			position = Detail::GetSize(scroll_y, padding.near) + (idx / m_grid_span) * itemsize;
+		}
+		else
+		{
+			position = idx * itemsize;
+		}
+
+		viewport->Reveal(scroll_y, position, itemsize, itemsize);
 	}
 }
 
@@ -217,6 +254,8 @@ void Reflex::GLX::VirtualList::OnSetStyle(const Style & style)
 	m_item = cstyle->item;
 
 	m_itemsize = Max(cstyle->item_size, GLX::kNormal);
+
+	m_grid = cstyle->grid;
 
 	Rebuild();
 }
@@ -230,53 +269,153 @@ bool Reflex::GLX::VirtualList::OnEvent(Object & src, Event & e)
 		return true;
 	}
 
+	if (m_grid && e.id == kKeyDown && m_nitem)
+	{
+		auto key = GetKeyCode(e);
+		bool horizontal = key == kKeyCodeLeft || key == kKeyCodeRight;
+		bool vertical = key == kKeyCodeUp || key == kKeyCodeDown;
+
+		if (horizontal || vertical)
+		{
+			auto selection = GetListSelection(*this);
+			bool forward = key == kKeyCodeRight || key == kKeyCodeDown;
+			UInt target = forward ? 0 : m_nitem - 1;
+
+			if (selection)
+			{
+				auto idx = forward ? selection.GetLast() : selection.GetFirst();
+				bool along_flow = vertical == GetAxis(*this);
+				UInt step = along_flow ? 1 : m_grid_span;
+
+				if (along_flow && idx % m_grid_span == (forward ? m_grid_span - 1 : 0)) return true;
+				if (forward ? m_nitem - idx <= step : idx < step) return true;
+
+				target = forward ? idx + step : idx - step;
+			}
+
+			OnReveal(target);
+
+			if (GetModifierKeys(e) & kModifierKeyShift) ExtendSelection(*this, selection, target);
+			else
+			{
+				SelectNone();
+				Select(target);
+			}
+
+			return true;
+		}
+	}
+
 	return AbstractList::OnEvent(src, e);
 }
 
-template <bool Y> void Reflex::GLX::VirtualList::OnAccommodate(VirtualList & self, bool & isresponsive, Size & contentsize)
+template <bool Y, bool GRID> void Reflex::GLX::VirtualList::OnAccommodate(VirtualList & self, bool & isresponsive, Size & contentsize)
 {
 	typedef ConditionalType <Y,Detail::YAxis,Detail::XAxis> AXIS;
 
 	auto cstyle = self.GetComputedStyle();
 
-	contentsize = AXIS::MakeSize(self.m_nitem * AXIS::GetSize(self.m_itemsize)) + Sum(cstyle->GetPadding());
+	if constexpr (GRID && Y)
+	{
+		isresponsive = true;
+		contentsize = Sum(cstyle->GetPadding());
+	}
+	else
+	{
+		auto count = self.m_nitem;
+		if constexpr (GRID) count = count / self.m_grid_span + (count % self.m_grid_span != 0);
+
+		contentsize = AXIS::MakeSize(count * AXIS::GetSize(self.m_itemsize)) + Sum(cstyle->GetPadding());
+	}
 
 	contentsize = Max(contentsize, cstyle->GetMinMax().a);
 
 	Detail::AccommodateRenderer(self, isresponsive, contentsize);
 }
 
-template <bool Y> void Reflex::GLX::VirtualList::OnAlign(VirtualList & self, bool isresponsive, Float & contenth)
+template <bool Y, bool GRID> void Reflex::GLX::VirtualList::OnAlign(VirtualList & self, bool isresponsive, Float & contenth)
 {
 	typedef ConditionalType <Y,Detail::YAxis,Detail::XAxis> AXIS;
+	using Ortho = typename AXIS::Ortho;
 
 	auto & vr = self.GetParent()->GetRect().size;// self.m_coordinates->GetViewRange();
 
+	auto & rect = self.GetRect();
+	auto cstyle = self.GetComputedStyle();
+	auto inner = Indent(rect.size, cstyle->GetPadding());
+	auto & size = inner.size;
+	Float axis_size = AXIS::GetSize(self.m_itemsize);
+	Float ortho_size = Ortho::GetSize(self.m_itemsize);
+	UInt span = 1;
+
+	if constexpr (GRID)
+	{
+		span = Max(1, Truncate(Ortho::GetSize(size) / ortho_size));
+
+		self.m_grid_span = span;
+
+		if constexpr (Y)
+		{
+			auto rows = self.m_nitem / span + (self.m_nitem % span != 0);
+			contenth = Max(cstyle->GetMinMax().a.h, rows * axis_size + Sum(cstyle->GetPadding()).h);
+		}
+	}
+
 	if (AXIS::GetSize(vr))
 	{
-		auto & rect = self.GetRect();
+		auto & items = self.m_items;
 
-		auto cstyle = self.GetComputedStyle();
+		Int range = Max(ToInt32(AXIS::GetSize(vr) / axis_size) + 2, 0);
 
 		Float vo_axis = -AXIS::GetPoint(rect.origin);
 
-		auto inner = Indent(rect.size, cstyle->GetPadding());
+		if constexpr (GRID) vo_axis -= AXIS::GetPoint(inner.origin);
 
-		auto & size = inner.size;
+		Int first = Truncate(vo_axis / axis_size);
 
-		auto & items = self.m_items;
+		Rect itemrect;
 
-		Float axis_size = AXIS::GetSize(self.m_itemsize);
+		if constexpr (GRID)
+		{
+			first = Max<Int>(0, first);
+			itemrect = { AXIS::MakePoint(first * axis_size) + inner.origin, self.m_itemsize };
 
-		Int range = Reflex::Max(ToInt32(AXIS::GetSize(vr) / axis_size) + 2, 0);
+			Ortho::SetSize(itemrect.size, Min(ortho_size, Max(0.0f, Ortho::GetSize(size))));
 
-		Int first = Reflex::Truncate(vo_axis / axis_size);
+			Int last = Min<Int>((first + range) * span, self.m_nitem);
+			first = Min<Int>(first * span, last);
+			range = last - first;
+		}
+		else
+		{
+			Int last = Min<Int>(first + range, self.m_nitem);
+			range = Max<Int>(last - first, 0);
 
-		Int last = Reflex::Min(first + range, Int(self.m_nitem));
+			itemrect = { AXIS::MakePoint(first * axis_size) + inner.origin, AXIS::MakeSize(axis_size, Max(Ortho::GetSize(size), 0.0f)) };
+		}
 
-		range = Reflex::Max(last - first, Int(0));
+		UInt cross_index = 0;
 
-		Rect itemrect = { AXIS::MakePoint(first * axis_size) + inner.origin, AXIS::MakeSize(axis_size, Reflex::Max(AXIS::Ortho::GetSize(size), 0.0f)) };
+		auto advance = [&]()
+		{
+			if constexpr (GRID)
+			{
+				if (++cross_index == span)
+				{
+					cross_index = 0;
+					Ortho::SetPoint(itemrect.origin, Ortho::GetPoint(inner.origin));
+					AXIS::IncPoint(itemrect.origin, axis_size);
+				}
+				else
+				{
+					Ortho::IncPoint(itemrect.origin, ortho_size);
+				}
+			}
+			else
+			{
+				AXIS::SetPoint(itemrect.origin, AXIS::GetPoint(itemrect.origin) + axis_size);
+			}
+		};
 
 		auto visible = MakeTuple(first, range);
 
@@ -296,7 +435,7 @@ template <bool Y> void Reflex::GLX::VirtualList::OnAlign(VirtualList & self, boo
 
 				item->SetRect(itemrect);
 
-				AXIS::SetPoint(itemrect.origin, AXIS::GetPoint(itemrect.origin) + axis_size);
+				advance();
 			}
 
 			auto selection_range = GetRange(self.m_selection, first, range);
@@ -320,7 +459,7 @@ template <bool Y> void Reflex::GLX::VirtualList::OnAlign(VirtualList & self, boo
 
 				item.SetRect(itemrect);
 
-				AXIS::SetPoint(itemrect.origin, AXIS::GetPoint(itemrect.origin) + axis_size);
+				advance();
 
 				GLX::Select(item, True(self.m_selection.Search(idx + first)));
 			}

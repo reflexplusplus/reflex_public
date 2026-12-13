@@ -175,16 +175,6 @@ const bool initCRC = []()
 
 REFLEX_END_INTERNAL
 
-//Reflex::UInt32 Reflex::Data::DBJ2a32(const Archive::View & bytes, UInt32 seed)
-//{
-//	return DBJ2a<UInt32>(bytes, seed);
-//}
-//
-//Reflex::UInt64 Reflex::Data::DBJ2a64(const Archive::View & bytes, UInt64 seed)
-//{
-//	return DBJ2a<UInt64>(bytes, seed);
-//}
-
 Reflex::UInt32 Reflex::Data::FNV1a32(const Archive::View & bytes, UInt32 hash)
 {
 	return FNV1a<UInt32>(bytes, hash);

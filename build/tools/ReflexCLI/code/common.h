@@ -26,6 +26,7 @@ namespace ReflexCLI
 	CString EncodeUTF8(WString::View text);
 	WString DecodeUTF8(CString::View text);
 		
+	Optional <Int32> RunCommandEx(const WString & path, ArrayView <WString> args, System::FileHandle * std_out);
 	bool RunCommand(const WString & path, ArrayView <WString> args, System::FileHandle * std_out = nullptr);
 
 	TemplateDefinition DecodeTemplate(const Data::PropertySet & config);
@@ -82,6 +83,13 @@ inline Reflex::CString ReflexCLI::EncodeUTF8(WString::View text)
 inline Reflex::WString ReflexCLI::DecodeUTF8(CString::View text)
 {
 	return Data::DecodeUTF8(Data::Pack(text));
+}
+
+inline bool ReflexCLI::RunCommand(const WString & path, ArrayView <WString> args, System::FileHandle * std_out)
+{
+	if (auto exit_code = RunCommandEx(path, args, std_out)) return exit_code.value == 0;
+
+	return false;
 }
 
 inline void ReflexCLI::Require(bool test, CString::View msg, CString::View error)

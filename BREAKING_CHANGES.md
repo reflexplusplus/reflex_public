@@ -1,5 +1,21 @@
 # Breaking Changes
 
+## v0.11.0
+
+### Update GLX transaction constants and style callbacks
+
+- Replace `kTransactionNull`, `kTransactionBegin`, `kTransactionPerform`, `kTransactionEnd`, and `kTransactionCancel` with their `kTransactionStage*` equivalents.
+- Pass an explicit delegate ID to `GLX::SetOnStyle(object, delegate_id, callback)`. Remove the callback with `GLX::UnsetOnStyle(object, delegate_id)`.
+- Use `GLX::Scrollable<Content>` in new code. `GLX::ScrollerOfType<Content>` remains available as a deprecated alias. Update forward declarations of the old class template.
+
+### Update CLI task configuration paths
+
+`reflex export` and `reflex import` now default to `tasks.cfg`. To keep using an existing `export.cfg`, pass it as a positional argument or use `--path export.cfg`.
+
+### Update projects that compile hashing sources directly
+
+Use `src/reflex_ext/data/data_hash.cpp` in place of the former `src/reflex_ext/data/hash.cpp`, `sha1.cpp`, and `sha256.cpp` sources. Projects using the extension amalgamation already pick up the new file.
+
 ## v0.10.9
 
 ### Query the main thread ID with `GetMainThreadID()`

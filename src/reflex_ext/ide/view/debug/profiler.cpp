@@ -269,11 +269,13 @@ void ProfileView::OnUpdate()
 
 	for (auto & i : Output::range)
 	{
-		auto button = AddInline(m_buttons, GLX::Init(REFLEX_CREATE(GLX::Button), *m_button_style, ToWString(i.name)));
+		auto button = GLX::AddInline(m_buttons, New<GLX::Button>(ToWString(i.name)));
 
 		button->id = i.id;
 
 		GLX::Select(button, &i == m_current->a);
+
+		button->SetStyle(m_button_style);
 	}
 
 	m_profilers.Clear();

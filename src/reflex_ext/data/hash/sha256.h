@@ -15,8 +15,9 @@ public:
 
 	void Update(const Archive::View & bytes);
 
-	// Completes the hash and writes the digest to a 32-byte region. Call once after the last update.
-	void Finalize(Archive::Region output);
+	void Finalize(Archive::Region output);	//Call once after the last update.
+
+
 
 private:
 

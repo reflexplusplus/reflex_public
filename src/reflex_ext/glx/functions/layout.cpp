@@ -3,6 +3,22 @@
 
 
 
+void Reflex::GLX::SetOnUpdate(Object & object, Key32 delegate_id, const Function <void()> & callback)
+{
+	struct Delegate : public GLX::Object::Delegate
+	{
+		Delegate(const Function <void()> & callback) : m_callback(callback) {}
+
+		void OnUpdate() override
+		{
+			m_callback();
+		}
+
+		const Function <void()> m_callback;
+	};
+
+	object.SetDelegate(Reflex::Detail::MergeHashes(delegate_id.value, K32("OnUpdate")), New<Delegate>(callback));
+}
 
 void Reflex::GLX::SetOnAlign(Object & object, const Function <void(Object & object, bool isresponsive, Float & contenth, Detail::LayoutModel::AlignFn std_align)> & callback)
 {

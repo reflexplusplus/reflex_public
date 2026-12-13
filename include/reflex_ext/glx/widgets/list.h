@@ -13,7 +13,7 @@ namespace Reflex::GLX
 
 	class List;
 
-	using ListScroller = ScrollerOfType <List>;
+	using ListScroller = Scrollable <List>;
 
 }
 

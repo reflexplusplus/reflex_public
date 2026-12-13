@@ -86,6 +86,8 @@ struct PropertyEditorImpl : public PropertyEditor
 
 	bool OnEvent(GLX::Object & src, GLX::Event & e) override;
 
+	void OnSetStyle(const GLX::Style & style) override;
+
 	void OnAttachWindow() override;
 
 	void OnDetachWindow() override;
@@ -215,18 +217,9 @@ struct PropertyEditorImpl : public PropertyEditor
 	Data::PropertySet * GetNext(Data::PropertySet & node);
 
 
-	//static bool BeginAddNode(PropertyEditorImpl & view, Data::PropertySet & parent);
-
 	static void RemoveNode(PropertyEditorImpl & view, Data::PropertySet & node);
 
 	template <bool FWD, bool END> static void Move(PropertyEditorImpl & view, Data::PropertySet & node);
-
-
-	//static void DuplicateNode(PropertyEditorImpl & view, Data::PropertySet & node);
-
-	//static void CopyNode(PropertyEditorImpl & view, Data::PropertySet & node);
-
-	//static void PasteNode(PropertyEditorImpl & view, Data::PropertySet & node);
 
 
 	static void BeginAddProperty(PropertyEditorImpl & view);
@@ -287,7 +280,7 @@ struct PropertyEditorImpl : public PropertyEditor
 
 	const GLX::Style & styles;
 
-	struct Styles { ConstAlreadyRetained <GLX::Style> nodes, properties, attribute, values_add, button; } m_styles;
+	ConstAlreadyRetained <GLX::Style> m_attribute_style;
 
 
 	GLX::Object m_property_groups;

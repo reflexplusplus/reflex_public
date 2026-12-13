@@ -11,7 +11,9 @@
 namespace Reflex::GLX
 {
 
-	template <class CONTENT> class ScrollerOfType;
+	template <class CONTENT_TYPE> class Scrollable;
+
+	template <class CONTENT_TYPE> using ScrollerOfType = Scrollable <CONTENT_TYPE>;
 
 }
 
@@ -19,37 +21,37 @@ namespace Reflex::GLX
 
 
 //
-//ScrollerOfType
+//Scrollable
 
-template <class CONTENT>
-class Reflex::GLX::ScrollerOfType : public ScrollArea
+template <class CONTENT_TYPE>
+class Reflex::GLX::Scrollable : public ScrollArea
 {
 public:
 
 	//types
 
-	using Base = ScrollerOfType;
+	using Base = Scrollable;
 
-	using Content = CONTENT;
+	using Content = CONTENT_TYPE;
 
 
 
 	//lifetime
 
-	ScrollerOfType();
+	Scrollable();
 
-	template <class TYPE> ScrollerOfType(TYPE && content);
+	template <class TYPE> Scrollable(TYPE && content);
 
 
 
 	//content
 
-	template <class auto_1> AlreadyRetained <CONTENT> SetContent(auto_1 && content);
+	template <class auto_1> AlreadyRetained <CONTENT_TYPE> SetContent(auto_1 && content);
 
 
-	AlreadyRetained <CONTENT> GetContent();
+	AlreadyRetained <CONTENT_TYPE> GetContent();
 
-	AlreadyRetained <const CONTENT> GetContent() const;
+	AlreadyRetained <const CONTENT_TYPE> GetContent() const;
 
 };
 
@@ -59,17 +61,23 @@ public:
 //
 //impl
 
-template <class CONTENT> inline Reflex::GLX::ScrollerOfType<CONTENT>::ScrollerOfType()
+REFLEX_NS(Reflex::GLX)
+
+template <class CONTENT_TYPE> using ScrollerOfType [[deprecated("Use Scrollable <CONTENT_TYPE>")]] = Scrollable<CONTENT_TYPE>;
+
+REFLEX_END
+
+template <class CONTENT_TYPE> inline Reflex::GLX::Scrollable<CONTENT_TYPE>::Scrollable()
 {
-	ScrollArea::SetContent(New<CONTENT>());
+	ScrollArea::SetContent(New<CONTENT_TYPE>());
 }
 
-template <class CONTENT> template <class TYPE> inline Reflex::GLX::ScrollerOfType<CONTENT>::ScrollerOfType(TYPE && content)
+template <class CONTENT_TYPE> template <class TYPE> inline Reflex::GLX::Scrollable<CONTENT_TYPE>::Scrollable(TYPE && content)
 {
 	ScrollArea::SetContent(Deref(content));
 }
 
-template <class CONTENT> template <class auto_1> inline Reflex::AlreadyRetained <CONTENT> Reflex::GLX::ScrollerOfType<CONTENT>::SetContent(auto_1 && content)
+template <class CONTENT_TYPE> template <class auto_1> inline Reflex::AlreadyRetained <CONTENT_TYPE> Reflex::GLX::Scrollable<CONTENT_TYPE>::SetContent(auto_1 && content)
 {
 	auto & ref = Deref(content);
 
@@ -78,26 +86,26 @@ template <class CONTENT> template <class auto_1> inline Reflex::AlreadyRetained 
 	return ref;
 }
 
-template <class CONTENT> inline Reflex::AlreadyRetained <CONTENT> Reflex::GLX::ScrollerOfType<CONTENT>::GetContent()
+template <class CONTENT_TYPE> inline Reflex::AlreadyRetained <CONTENT_TYPE> Reflex::GLX::Scrollable<CONTENT_TYPE>::GetContent()
 {
-	if constexpr (IsType<CONTENT,Object>::value)
+	if constexpr (IsType<CONTENT_TYPE,Object>::value)
 	{
 		return *ScrollArea::GetContent();
 	}
 	else
 	{
-		return *Cast<CONTENT>(ScrollArea::GetContent());
+		return *Cast<CONTENT_TYPE>(ScrollArea::GetContent());
 	}
 }
 
-template <class CONTENT> inline Reflex::AlreadyRetained <const CONTENT> Reflex::GLX::ScrollerOfType<CONTENT>::GetContent() const
+template <class CONTENT_TYPE> inline Reflex::AlreadyRetained <const CONTENT_TYPE> Reflex::GLX::Scrollable<CONTENT_TYPE>::GetContent() const
 {
-	if constexpr (IsType<CONTENT,Object>::value)
+	if constexpr (IsType<CONTENT_TYPE,Object>::value)
 	{
 		return *ScrollArea::GetContent();
 	}
 	else
 	{
-		return *Cast<CONTENT>(ScrollArea::GetContent());
+		return *Cast<CONTENT_TYPE>(ScrollArea::GetContent());
 	}
 }

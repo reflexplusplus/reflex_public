@@ -536,7 +536,9 @@ void Run(const Data::PropertySet & args, System::FileHandle & std_out)
 
 	Array<WString> command_args;
 	for (UInt index = 1; auto arg = Data::GetCString(args, kFirstPositionalArg + index); ++index) command_args.Push(ToWString(arg));
-	Require(RunCommand(ToWString(command), command_args, &std_out), "run failed", command);
+	auto exit_code = RunCommandEx(ToWString(command), command_args, &std_out);
+	if (!exit_code) ThrowError("run failed", Join(command, " did not return an exit code"));
+	if (exit_code.value != 0) ThrowError("run failed", Join(command, " exited with code ", ToCString(exit_code.value)));
 }
 
 void Edit(const Data::PropertySet & args)
@@ -606,13 +608,18 @@ void UnsetPersistentVariable(Data::PropertySet & variables, Key32 id)
 	Data::UnsetCString(variables, id);
 }
 
+WString GetPathArgument(const Data::PropertySet & args, bool check_exists, CString::View default_filename)
+{
+	return CLI::GetFilename(args, "path", check_exists, Data::GetCString(args, kFirstPositionalArg, default_filename));
+}
+
 void ExportState(const Data::PropertySet & args, System::FileHandle & std_out)
 {
-	auto path = CLI::GetFilename(args, "path", false, "export.cfg");
+	auto path = GetPathArgument(args, false, "tasks.cfg");
 	if (File::Exists(path))
 	{
 		auto std_in = Make<System::FileHandle>(System::FileHandle::kStandardIn);
-		if (!PromptBool(*std_in, std_out, "Replace existing export.cfg", false)) return;
+		if (!PromptBool(*std_in, std_out, Join("Replace existing file ", EncodeUTF8(path)), false)) return;
 	}
 
 	Data::PropertySet root;
@@ -640,7 +647,7 @@ void ExportState(const Data::PropertySet & args, System::FileHandle & std_out)
 
 void ImportState(const Data::PropertySet & args)
 {
-	auto path = CLI::GetFilename(args, "path", true, "export.cfg");
+	auto path = GetPathArgument(args, true, "tasks.cfg");
 	Data::PropertySet options;
 	Data::SetBool(options, kBuildPlatforms[System::kPlatform], true);	// Build-platform entries follow System::Platform.
 	auto imported = Data::DecodePropertySet(Data::kPropertySheetFormat, File::Open(path), options);
@@ -812,7 +819,7 @@ const CLI::TaskDef kCommands[] =
 				return;
 
 			case K32("build-resources"):
-				print_arg(true, "--path <path>", "the resources.xml description to build, defaults to ./resources.xml");
+				print_arg(true, "<file> or --path <file>", "the resources.xml description to build, defaults to ./resources.xml");
 				return;
 
 			case K32("touch"):
@@ -880,11 +887,11 @@ const CLI::TaskDef kCommands[] =
 				return;
 
 			case K32("export"):
-				print_arg(true, "--path <file>", "the export file path, defaults to ./export.cfg");
+				print_arg(true, "<file> or --path <file>", "the export file path, defaults to ./tasks.cfg");
 				return;
 
 			case K32("import"):
-				print_arg(true, "--path <file>", "the import file path, defaults to ./export.cfg");
+				print_arg(true, "<file> or --path <file>", "the import file path, defaults to ./tasks.cfg");
 				return;
 
 			default:
@@ -1063,10 +1070,10 @@ const CLI::TaskDef kCommands[] =
 	}),
 	CLI::MakeTask("build-resources", [](const Data::PropertySet & args, System::FileHandle & std_out)
 	{
-		ValidateArgs(args, { Arg("path") });
+		ValidateArgs(args, { Arg("path"), Arg(kFirstPositionalArg) });
 		Float progress = 0.0f;
 
-		BuildResources(CLI::GetFilename(args, "path", true, "resources.xml"), progress);
+		BuildResources(GetPathArgument(args, true, "resources.xml"), progress);
 	}),
 	CLI::MakeTask("build-plist", [](const Data::PropertySet & args, System::FileHandle & std_out)
 	{
@@ -1143,12 +1150,12 @@ const CLI::TaskDef kCommands[] =
 	}),
 	CLI::MakeTask("export", [](const Data::PropertySet & args, System::FileHandle & std_out)
 	{
-		ValidateArgs(args, { Arg("path") });
+		ValidateArgs(args, { Arg("path"), Arg(kFirstPositionalArg) });
 		ExportState(args, std_out);
 	}),
 	CLI::MakeTask("import", [](const Data::PropertySet & args, System::FileHandle & std_out)
 	{
-		ValidateArgs(args, { Arg("path") });
+		ValidateArgs(args, { Arg("path"), Arg(kFirstPositionalArg) });
 		ImportState(args);
 	}),
 	CLI::MakeTask("reset", [](const Data::PropertySet & args, System::FileHandle & std_out)
@@ -1209,7 +1216,7 @@ struct TaskRunner
 		Require(System::SetCurrentDirectory(directory), "task failed", "failed to set current directory");
 
 		auto commands = Data::GetCStringArray(task, "commands");
-		while (commands)
+		for (UInt step = 1; commands; ++step)
 		{
 			auto line = commands;
 			if (auto pos = Search(commands, "+"))
@@ -1228,7 +1235,11 @@ struct TaskRunner
 				expanded.Push(EncodeUTF8(EvaluateVariableExpressions(ToWString(argument), m_variables.GetLast(), kVariableSyntaxProject, {}, System::kPlatform)));
 			}
 			auto args = MakeArray(expanded, [](const CString & arg) { return ToView(arg); });
-			if (Bootstrap::CLI::Detail::Dispatch(args, ToView(kCommands), Bootstrap::CLI::kFlagPrintError, m_out, this, &Fallback)) return false;
+			if (CLI::Detail::Dispatch(args, ToView(kCommands), CLI::kFlagPrintError, m_out, this, &Fallback))
+			{
+				CLI::Print(m_out, CLI::kColourBrightRed, Join("Task ", task_name, " failed at step ", ToCString(step)));
+				return false;
+			}
 		}
 
 		return true;

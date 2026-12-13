@@ -37,15 +37,15 @@ namespace Reflex::GLX
 //impl
 
 REFLEX_NS(Reflex::GLX)
-[[deprecated("use SetOnStyle(obj,delegate_id,fn)")]] inline void SetOnStyle(Object & object, const Function <void(const Style&)> &callback)
-{
-	return SetOnStyle(object, MakeKey32("GLX::SetOnStyle"), callback);
-}
-//will be deprecated
 template <class TYPE> auto Init(TYPE && objectref, const Style & style);
 template <class TYPE> auto Init(TYPE && objectref, const Style & style, WString && label);
 template <class TYPE> auto Init(TYPE && objectref, const Style & style, const WString & label);
 REFLEX_END
+
+inline void Reflex::GLX::UnsetOnStyle(Object & object, Key32 delegate_id)
+{
+	object.ClearDelegate(Reflex::Detail::MergeHashes(delegate_id.value, K32("OnStyle")));
+}
 
 inline void Reflex::GLX::SelectBranch(Object & object, bool select)
 {

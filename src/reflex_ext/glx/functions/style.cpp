@@ -25,12 +25,7 @@ void Reflex::GLX::SetOnStyle(Object & object, Key32 delegate_id, const Function 
 		const Function <void(const Style & style)> m_callback;
 	};
 
-	object.SetDelegate(delegate_id, New<Delegate>(callback));
-}
-
-void Reflex::GLX::UnsetOnStyle(Object & object, Key32 delegate_id)
-{
-	object.ClearDelegate(delegate_id);
+	object.SetDelegate(Reflex::Detail::MergeHashes(delegate_id.value, K32("OnStyle")), New<Delegate>(callback));
 }
 
 void Reflex::GLX::SelectChildren(Object & object, bool select)

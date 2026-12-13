@@ -5682,6 +5682,8 @@ See also Bootstrap::Detail::SetStyle.
 	@WString Description: "#p VirtualList is the large-data counterpart to List.
 #p Instead of owning one child object per row, it materialises only the currently visible items and repopulates them through a callback as the viewport moves. Selection is tracked separately and re-applied when rows come back into view.
 #p This makes it a better fit for long or dynamic datasets, but note that GetItem only returns objects that are currently visible.
+#p Set `grid: true;` in the VirtualList style to lay out items in a grid. Y flow is the default and fills each column from top to bottom, scrolling horizontally. X flow fills each row from left to right, scrolling vertically. `item: { size: 120,44; };` sets the cell dimensions. Extra space stays empty at the end of each column or row. If the available space along the flow axis is smaller than one cell, the cell shrinks to fit.
+#p The arrow keys move to adjacent cells. In Y flow, a resize that changes the number of rows updates the scroll width on the next layout pass. A separate X-synced viewport in a fixed-height scrollbar strip keeps the grid height independent of the scrollbar's visibility.
 
 <code>
 #p auto scroller = New<GLX::ScrollArea>();

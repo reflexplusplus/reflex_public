@@ -13,7 +13,7 @@ namespace Reflex::GLX
 
 	class VirtualList;
 
-	using VirtualListScroller = ScrollerOfType <VirtualList>;
+	using VirtualListScroller = Scrollable <VirtualList>;
 
 }
 
@@ -91,15 +91,18 @@ private:
 	void OnReveal(UInt idx) override;
 
 
-	template <bool Y> static void OnAccommodate(VirtualList & object, bool & isresponsive, Size & contentsize);
+	template <bool Y, bool GRID> static void OnAccommodate(VirtualList & object, bool & isresponsive, Size & contentsize);
 
-	template <bool Y> static void OnAlign(VirtualList & object, bool isresponsive, Float & contenth);
+	template <bool Y, bool GRID> static void OnAlign(VirtualList & object, bool isresponsive, Float & contenth);
 
 
 
 	ConstAlreadyRetained <Style> m_item;
 
 	Size m_itemsize;
+
+	bool m_grid;
+	UInt m_grid_span;
 
 	PopulateCallbackProperty * m_pcallback;
 
