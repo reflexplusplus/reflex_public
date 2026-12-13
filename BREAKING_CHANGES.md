@@ -1,6 +1,6 @@
 # Breaking Changes
 
-## v0.11.0
+## v0.11.1
 
 ### Update GLX transaction constants and style callbacks
 

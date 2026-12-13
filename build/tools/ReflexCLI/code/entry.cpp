@@ -645,7 +645,7 @@ void ExportState(const Data::PropertySet & args, System::FileHandle & std_out)
 	Require(File::Save(path, Data::EncodePropertySet(Data::kPropertySheetFormat, root)), "export failed", path);
 }
 
-void ImportState(const Data::PropertySet & args)
+void ImportState(const Data::PropertySet & args, System::FileHandle & std_out)
 {
 	auto path = GetPathArgument(args, true, "tasks.cfg");
 	Data::PropertySet options;
@@ -672,6 +672,7 @@ void ImportState(const Data::PropertySet & args)
 				if (is_string) Data::SetKey32(persistent, name, Cast<Data::CStringProperty>(value)->value);
 
 				persistent->SetProperty(address, value);
+				File::WriteLine(std_out, Join("imported variable ", name));
 			}
 			else
 			{
@@ -702,6 +703,7 @@ void ImportState(const Data::PropertySet & args)
 				Require(IsVariableName(argument) && !Search(arguments, argument), "invalid task argument", argument);
 				arguments.Push(argument);
 			}
+			File::WriteLine(std_out, Join("imported task ", Data::GetKey(keymap, address.id)));
 		}
 		Data::Assimilate(*persistent, tasks);
 	}
@@ -1156,7 +1158,7 @@ const CLI::TaskDef kCommands[] =
 	CLI::MakeTask("import", [](const Data::PropertySet & args, System::FileHandle & std_out)
 	{
 		ValidateArgs(args, { Arg("path"), Arg(kFirstPositionalArg) });
-		ImportState(args);
+		ImportState(args, std_out);
 	}),
 	CLI::MakeTask("reset", [](const Data::PropertySet & args, System::FileHandle & std_out)
 	{
