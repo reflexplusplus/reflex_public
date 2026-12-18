@@ -55,22 +55,49 @@ Select a launch folder in the target's `@web` configuration with
 `launch_folder: "platform_assets/web/";`. This replaces the old `entry_page`
 setting. It follows normal generator path resolution rules; a configured folder
 must exist. Without the setting, generation uses the stock launcher.
-Generation installs the stock `index.html` and `.htaccess`, then recursively
-overlays the launch folder. Custom `.htaccess` files replace the stock file.
+Generation installs the stock `index.html`, `viewport.js` and `.htaccess`, then
+recursively overlays the launch folder. Supply a file with the same name to
+override any of them. The optional `attachViewport` helper handles canvas
+sizing, scrolling and optional touch gestures. Import it from `./viewport.js?[BUILD_TIMESTAMP]` in the
+launcher. Regenerate the Web project after changing launcher assets.
 The standard app configurations select `platform_assets/web/`; Widgets selects
 `project_assets/web/`. Images, scripts and other assets are included too.
+
+To offer window switching, put a hidden `<select id="windows" aria-label="Window" hidden></select>`
+in the launcher and pass it to `attachViewport`. Omit `windowSelector` to leave
+window controls out. The helper shows the selector only for multiple windows.
+
+```js
+const viewport = attachViewport(app, document.querySelector("#stage"), {
+    windowSelector: document.querySelector("#windows"),
+    fit: true,
+    overflow: "scroll",
+});
+```
+
+Call `viewport.setFit(enabled)` to toggle fitting. Turning it off restores each
+window's pre-fit size when that window is active.
+
+By default, all canvas touches reach C++. Set `touchMode: "viewport"` in
+`attachViewport()` to use two fingers for pan and pinch zoom on the canvas or
+stage background. On the second touch the helper calls `app.cancelTouches()`
+and handles the gesture until all fingers lift. Switch modes with
+`viewport.setTouchMode("raw")` or `viewport.setTouchMode("viewport")`.
+Call `viewport.resetZoom()` to undo pan and zoom without changing fit or scroll.
 
 Generation substitutes these placeholders in `.htaccess`, HTML, CSS, JavaScript,
 JSON, SVG and text files, including files supplied by the user:
 
 - `[TITLE]`: HTML-escaped project name.
+- `[CONFIGURATION]`: build configuration name as declared, such as `Debug` or `Release`, without escaping.
 - `[FILENAME]`: percent-encoded output filename without `.wasm`.
 - `[MODULE]`: percent-encoded relative Wasm URL (`./[FILENAME].wasm`).
 - `[MODULE_FILENAME]`: complete Wasm filename, escaped for an Apache quoted value.
 
-The default module URL is `./[FILENAME].wasm?[TIMESTAMP]`. A custom launcher can
-instead use `https://some.cdn/[FILENAME].wasm?[TIMESTAMP]`; its CDN must supply
-the required response headers and allow the page to fetch the resource.
+The stock launcher uses `./[FILENAME].wasm?[TIMESTAMP]`. The app templates use
+`[MODULE]?[BUILD_TIMESTAMP]`, which produces the same URL. For a CDN, use
+`https://some.cdn/[FILENAME].wasm?[TIMESTAMP]` and allow the page to fetch it.
+
 During packaging, `build.py` substitutes `[TIMESTAMP]` and `[BUILD_TIMESTAMP]`
 with the invocation's Unix time in milliseconds, and `[BUILD_SIZE]` with the
 uncompressed Wasm byte count. All apps in an invocation share the timestamp,
@@ -84,16 +111,23 @@ incremental builds work normally. The stock `.htaccess` supplies
 Preserve these headers in a custom `.htaccess` or equivalent CDN configuration.
 The local Python server also supplies them.
 
+The stock launcher shows “Starting…” until `startReflex()` resolves. The app
+templates use its optional `onProgress` callback to show download progress.
+For gzip downloads, expose `X-Uncompressed-Content-Length` through CORS on
+the CDN so the templates can show a percentage. Without a known total they
+show downloaded MiB. At 100% the download is complete and compilation begins.
+
 Source files are never overwritten. Source edits require regeneration;
 for temporary experiments, edit the generated folder under `launchers/`.
 Packaging substitutes build values into output files without changing that folder.
 Internal runtime imports, Worker URLs and audio worklet URLs use a shared
-revision query (currently `?r6-dev`). Increment it across all internal URLs when
-deploying runtime JavaScript changes. For local edits under an unchanged
+revision query (currently `?r7-dev`). When the runtime changes, increment the
+last stable release's revision once per development cycle. For local edits under an unchanged
 revision, disable or clear the browser cache. Packaging copies the runtime
 modules unchanged except for `thread-worker.js`, which it combines with
-`worker-imports.js` into a self-contained script. New pthread workers load
-that script directly from its versioned URL.
+`worker-imports.js` into a single script. New pthread workers load that script
+directly from its versioned URL and load an application module if the launcher
+supplies `importsUrl`.
 The local server serves static files and does not execute PHP.
 
 Set `LLVM_ROOT` to an LLVM installation containing `clang++`, `wasm-ld` and
@@ -126,8 +160,8 @@ assets are not missed. Static archives are recreated when relinking to remove
 objects belonging to deleted source files.
 
 Applications use the configured output directory and produce `<OutputName>.wasm`,
-`index.html` and `runtime/*.js`. Static targets produce `lib<OutputName>.a` and do
-not package browser files. Source dependencies use the normal project graph;
+`index.html`, `viewport.js` and `runtime/*.js`. Static targets produce
+`lib<OutputName>.a` and do not package browser files. Source dependencies use the normal project graph;
 SDK libraries live under `bin/lib/web/<Configuration>/`. Release builds publish
 these Debug/Release archives as `reflex-libs-web.zip` for both `reflex` and
 `reflex_public`, and include them in the desktop SDK distributions. The public
@@ -165,8 +199,8 @@ The emitter currently supports `app` and `static_library`, with `architectures:
 native` selecting wasm32. Native console and plugin targets are disabled for
 web in the standard configurations. Ordinary UI and audio applications use
 separate backend archives. Audio controls are shown only when the module exports
-audio support. The existing JS runtime is copied without bundling. Engine-only
-startup and splitting System common/UI remain separate platform work.
+audio support. Engine-only startup and splitting System common/UI remain
+separate platform work.
 
 Edit `project.cfg` and regenerate to change sources/settings; generated files
 are disposable. The CLI resource XML embeds these templates; regenerate CLI

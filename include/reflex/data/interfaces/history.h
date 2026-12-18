@@ -51,6 +51,10 @@ public:
 
 protected:
 
+	class Lock;	// Suppresses undo, redo and commit while held.
+
+
+
 	//lifetime
 	
 	History(UInt capacity);
@@ -71,7 +75,7 @@ protected:
 
 	//write
 
-	void Commit(const Archive::View & archive);
+	void Commit(Archive::View archive);	// An edit larger than capacity clears undo and redo history.
 
 
 	
@@ -109,10 +113,7 @@ private:
 	};
 
 
-	UInt32 m_capacity, m_bytesize;
-
-	UInt16 m_editcount, m_offset;
-
+	UInt32 m_capacity, m_bytesize, m_lockcount, m_offset;
 
 	ItemImpl::List m_list;
 
@@ -126,7 +127,37 @@ private:
 
 
 //
+//History::Lock
+
+class Reflex::Data::History::Lock
+{
+public:
+	
+	REFLEX_NONCOPYABLE(Lock);
+	
+	Lock(History & history);
+	
+	~Lock();
+	
+	History & history;
+};
+
+
+
+
+//
 //impl
+
+inline Reflex::Data::History::Lock::Lock(History & history)
+	: history(history)
+{
+	++history.m_lockcount;
+}
+
+inline Reflex::Data::History::Lock::~Lock()
+{
+	--history.m_lockcount;
+}
 
 inline void Reflex::Data::History::SetCapacity(UInt bytes)
 {
@@ -140,18 +171,16 @@ inline Reflex::UInt Reflex::Data::History::GetCapacity() const
 
 inline bool Reflex::Data::History::CanUndo() const
 {
-	return m_position->GetPrev() != &m_oldest;
+	return !m_lockcount && m_position->GetPrev() != &m_oldest;
 }
 
 inline bool Reflex::Data::History::CanRedo() const
 {
-	return m_position != &m_newest;
+	return !m_lockcount && m_position != &m_newest;
 }
 
 inline Reflex::UInt Reflex::Data::History::GetEditCount() const
 {
-	REFLEX_ASSERT((m_list.GetNumItem() - 2) == m_editcount);
-
 	return m_list.GetNumItem() - 2;
 }
 

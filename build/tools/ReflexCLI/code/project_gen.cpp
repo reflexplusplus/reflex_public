@@ -670,7 +670,7 @@ ReflexCLI::ProjectGen::TargetConfiguration::TargetConfiguration(TargetPlatform &
 	auto & target = *target_platform.target;
 	REFLEX_ASSERT(target_platform.target.Adr() == &target);
 
-	constexpr CString::View kReservedVariables[] = { "Platform", "Configuration", "TargetName", "OutputName", "Extension", "Architecture", "PlatformVariant", "OutputDirectory", "Entitlements" };
+	constexpr CString::View kReservedVariables[] = { "Platform", "Configuration", "ProjectName", "TargetName", "OutputName", "Extension", "Architecture", "PlatformVariant", "OutputDirectory", "Entitlements" };
 	m_variables = GetVariables(*m_source, kNullKey, *m_source->keymap);
 	for (auto variable_name : kReservedVariables) Require(!FindVariable(m_variables, variable_name), "reserved variable", variable_name);
 
@@ -678,6 +678,7 @@ ReflexCLI::ProjectGen::TargetConfiguration::TargetConfiguration(TargetPlatform &
 	auto output_extension = Data::GetCString(*m_source, MakeKey32(kOutputExtension));
 	SetVariable(m_variables, "Configuration", ToWString(GetName()));
 	SetVariable(m_variables, "Platform", ToWString(target_platform.GetName()));
+	SetVariable(m_variables, "ProjectName", ToWString(target.project->GetName()));
 	SetVariable(m_variables, "TargetName", ToWString(target.GetName()));
 	SetVariable(m_variables, "OutputName", ToWString(output_name));
 	SetVariable(m_variables, "Extension", ToWString(output_extension));

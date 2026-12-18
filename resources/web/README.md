@@ -5,11 +5,22 @@ The browser port uses Clang/wasm-ld and explicit JavaScript imports. Compiled WA
 ## Generated projects
 
 Web targets use `launch_folder` to overlay custom launcher files onto the stock
-`index.html` and `.htaccess`. Packaging gzip-compresses the public `.wasm` file
+`index.html`, `viewport.js` and `.htaccess`. The launcher imports the optional
+viewport helper from `./viewport.js?[BUILD_TIMESTAMP]`.
+The generator replaces `[CONFIGURATION]` in launcher files with the configuration
+name. To show a custom header only in Debug, add `header[hidden] { display: none; }`
+to the stylesheet and run the following script after the header element.
+
+```js
+document.querySelector("header").hidden = "[CONFIGURATION]" !== "Debug";
+```
+
+Packaging gzip-compresses the public `.wasm` file
 and substitutes `[BUILD_SIZE]` with its uncompressed byte count. The stock Apache
 configuration and local server supply gzip and decoded-size headers.
-Custom launcher URLs can use `./[FILENAME].wasm?[TIMESTAMP]` or a CDN prefix;
-`[FILENAME]` is the URL-encoded output name without the extension.
+The stock launcher's `./[FILENAME].wasm?[TIMESTAMP]` and the app templates'
+`[MODULE]?[BUILD_TIMESTAMP]` produce the same relative URL. Generation resolves
+the filename and packaging supplies the same timestamp for both forms.
 See the [generated-project notes](../../build/tools/ReflexCLI/resources/project_generator/web_templates/README.md)
 for all placeholders and custom hosting requirements.
 
@@ -25,7 +36,16 @@ before regenerating projects. See [generated-project notes](../../build/tools/Re
 
 System::Detail::Log and worker stdout/stderr are routed to the browser developer console.
 
-Loading callbacks report decoded Wasm bytes. Compressed responses or responses without a usable length have an unknown total, so the standard entry pages show downloaded MiB instead of a percentage. A server may send `X-Uncompressed-Content-Length` containing the exact original Wasm byte length to enable percentages for compressed downloads (keep it synchronized with each build). Cross-origin hosting must expose that header through CORS. Completion reports 100% before compilation/application startup; cached downloads can complete too quickly to show intermediate updates.
+The stock launcher displays “Starting…” until `startReflex()` resolves. The app
+templates pass an `onProgress({ loaded, total, done })` callback to show a
+percentage when the total is known and downloaded MiB otherwise. The callback
+counts decoded Wasm bytes. `done` marks the end of the download, before
+compilation and application startup.
+
+For gzip responses, serve `X-Uncompressed-Content-Length` with the original
+Wasm byte count and expose it through CORS for cross-origin requests.
+The runtime uses `Content-Length` only when there is no `Content-Encoding`.
+Without a usable length, `total` stays `null` until the download completes.
 
 `System::GetSystemID()` returns a nonzero random 64-bit browser installation ID stored in origin-local storage and supplied consistently to all workers. It is not a hardware ID. Clearing site data, switching profiles, or changing origin (including the localhost port) changes the identity. Use a fixed local server port when testing persisted activation. If storage is unavailable, the ID lasts for the process only.
 
@@ -58,12 +78,36 @@ Open the URL printed by the local server. Generation emits Debug and Release con
 
 Set `LLVM_ROOT` and `WASI_SYSROOT` for other installations. Windows defaults are LLVM 23.1.1 under `%LOCALAPPDATA%/Programs/LLVM-23.1.1/LLVM` and WASI SDK 34's sysroot under `%LOCALAPPDATA%/Programs/ReflexWasm/wasi-sysroot-34.0`. Matching compiler-builtins must be installed in Clang's target runtime directory. Standard builds use the generated CLI web projects.
 
-Compile for `wasm32-wasip1-threads` with atomics/bulk-memory, standardized Wasm exceptions, Wasm setjmp support, `libsetjmp` and `libunwind`. All objects must use the same exception encoding; mixed legacy/new encodings fail browser validation. The application stack is 4 MiB because NanoJPEG has a large local decode table. Initial shared memory is 32 MiB, maximum 512 MiB; compiled malloc grows it as needed. Change the linker and page settings together when adjusting these prototype limits.
+Compile for `wasm32-wasip1-threads` with atomics/bulk-memory, standardized Wasm exceptions, Wasm setjmp support, `libsetjmp` and `libunwind`. All objects must use the same exception encoding; mixed legacy/new encodings fail browser validation.
+
+Set `initialBytes` and `maximumBytes` in the launcher's `startReflex()` call
+to control shared memory. The supplied launchers start at 32 MiB and allow
+growth to 512 MiB. Both values must be positive multiples of 64 KiB.
+The initial size must cover the linked static data and 4 MiB application stack.
+The maximum must be at least the initial size and can reach the wasm32 limit
+of 4 GiB, subject to browser limits. Changes within these bounds require no
+linker changes.
+
+## Windows and sizing
+
+The runtime shares one canvas across logical windows. The launcher chooses
+where to show window controls, if any.
+
+- `app.getWindows()` returns a snapshot of the open windows. Each entry has
+  a numeric `id`, a `title` and a `selected` flag.
+- `app.onWindowsChanged(listener)` calls the listener immediately with the
+  current list, then again when windows open, close, change title or change
+  selection. Call the returned function to unsubscribe.
+- `app.selectWindow(id)` requests a switch on the next worker frame.
+- `app.setWindowSize(width, height)` requests a logical size for the selected
+  window. The native client applies its size constraints.
+
+For automatic fitting and a window selector, see the
+[launcher helper](../../build/tools/ReflexCLI/resources/project_generator/web_templates/README.md).
 
 ## Touch input
 
-Set `touchMode: "raw"` (the default) in the launcher's `startReflex()` options to
-forward every touch contact through the worker to `Window::Client::OnTouchBegin`,
+The runtime forwards every canvas touch through the worker to `Window::Client::OnTouchBegin`,
 `OnTouchMove`, `OnTouchEnd` and `OnTouchCancel`. Contacts retain their IDs, logical
 coordinates, modifier keys and timestamps in the shared process timebase. Each
 contact stays associated with its original logical window; destroying that
@@ -71,9 +115,14 @@ window or replacing its client cancels the contact. Browser cancellation,
 lost capture, page hiding and focus loss also cancel active contacts. Touches
 do not generate duplicate mouse input. Pen input retains mouse behaviour.
 
-Set `touchMode: "viewport"` to let JavaScript handle two-finger pan and pinch
-zoom of the canvas. Either finger can start on the canvas or on the background
-of its parent element. Only single touches that start on the canvas go to Reflex.
+`app.cancelTouches()` sends `OnTouchCancel` for each active contact and ignores
+further events for those contacts. New touches are forwarded normally. A custom
+launcher taking over a gesture should intercept new pointer downs in the capture
+phase before they reach the canvas.
+
+The optional launcher helper implements two-finger gestures. Set
+`touchMode: "viewport"` in `attachViewport()` to allow gestures on the canvas
+and the stage background. Only single touches starting on the canvas go to Reflex.
 When the second finger arrives, the forwarded contact is cancelled and the
 gesture remains owned by JavaScript until all fingers lift. Existing native
 actions already performed on touch-down cannot be undone by that cancellation;
@@ -85,10 +134,10 @@ resizing the C++ layout or its drawing buffer. Mouse and subsequent touch
 coordinates are mapped back into logical canvas coordinates. `touch-action:
 none` prevents the browser's own page gestures from competing with this mode.
 
-`app.setTouchMode("raw")` and `app.setTouchMode("viewport")` switch modes at
+`viewport.setTouchMode("raw")` and `viewport.setTouchMode("viewport")` switch modes at
 runtime. Switching during a touch sequence cancels native contacts and waits
 until all fingers lift before applying the new mode. The visual transform is
-preserved across mode changes; call `app.resetTouchViewport()` to restore the
+preserved across mode changes; call `viewport.resetZoom()` to restore the
 original canvas transform and zoom. The existing mouse/keyboard/wheel bridge
 continues to operate independently.
 
@@ -111,6 +160,28 @@ The loader supplies one process time origin to the application worker and every 
 
 `worker-imports.js` implements the support ABI used by both application and pthread workers, including host calls, file I/O, and the small WASI surface for clocks, randomness, and console streams. It does not emulate a general WASI filesystem. Math uses the compiled standard library rather than JavaScript imports. Missing imports fail instantiation; the linker allows only declared host GL imports, so unresolved Reflex symbols fail the build.
 
+### Application imports
+
+Set `importsUrl` in `startReflex()` to load an application JavaScript module in
+the application worker and each pthread worker. A relative URL is resolved
+against the page. The module exports `createImports({ memory, pagePort, workerType })`
+and returns a WebAssembly import object. For example, a C++ function declared
+with `import_module("app")` and `import_name("doubleValue")` can bind to this module.
+
+```js
+export const createImports = () => ({
+    app: { doubleValue: value => value * 2 },
+});
+```
+
+The runtime reserves its existing import module names and the `reflex_` prefix.
+`workerType` is `"application"` or `"pthread"`. To communicate with the launcher,
+pass a `MessagePort` as `importsPort`. The application worker receives that port
+as `pagePort`. The launcher retains the other end of the channel. The optional
+`onInstance({ instance, memory, pagePort, workerType })` hook can access Wasm
+exports. It runs after startup in the application worker and before execution
+in each pthread worker.
+
 The Web packager combines `worker-imports.js` and the pthread entry into a
 self-contained deployed `runtime/thread-worker.js`. Pthread workers load
 that module directly from its versioned URL and use normal browser caching.
@@ -128,7 +199,7 @@ and the key.
 
 ## Current limits
 
-The Project UI renders and accepts mouse, wheel, touch and basic keyboard input. Multiple logical windows share one canvas and WebGL context; a runtime-owned header selector switches the visible/input window, preserving each client's state and requested dimensions. Only the selected window renders; no cross-context resource sharing is needed. System mouse cursors map to CSS cursor keywords on the page canvas, with each window's cursor restored on selection. Stereo output advertises one synthetic `Web Audio` device; Fit, density updates, drag pointer capture and virtual cursor recentering are implemented. Audio input, IME, clipboard, external pickers, real fullscreen, capture-loss handling and drag/drop remain unfinished. Simultaneous multi-window display and non-RGBA8 images are unsupported; WebGL context-loss recovery is not implemented.
+The Project UI renders and accepts mouse, wheel, touch and basic keyboard input. Multiple logical windows share one canvas and WebGL context; the stock launcher provides a selector for the visible/input window, preserving each client's state and requested dimensions. Only the selected window renders; no cross-context resource sharing is needed. System mouse cursors map to CSS cursor keywords on the page canvas, with each window's cursor restored on selection. Stereo output advertises one synthetic `Web Audio` device; Fit, density updates, drag pointer capture and virtual cursor recentering are implemented. Audio input, IME, clipboard, external pickers, real fullscreen, capture-loss handling and drag/drop remain unfinished. Simultaneous multi-window display and non-RGBA8 images are unsupported; WebGL context-loss recovery is not implemented.
 
 
 The application lives for the page's lifetime; there is no public stop/restart API or graceful native shutdown requirement. The browser owns teardown when the document is discarded. Internal startup-failure cleanup still terminates acquired workers. Abnormal pthread-worker exits can strand joins, and post-start application errors do not perform full process cleanup; these remain outstanding failure-handling fixes. Canvas transfer is one-shot; replace the DOM canvas before retrying startup. Persist during ordinary operation instead of relying on page unload or C++ destructors.

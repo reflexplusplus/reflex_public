@@ -8,4 +8,9 @@
 	<Widgets>
 		<folder path="resources" public="true" compress="auto"/>
 	</Widgets>
+	<Common>
+		<file id="fonts/OpenSans-OFL.txt" path="../common/resources/fonts/OpenSans-OFL.txt" public="true" compress="auto"/>
+		<file id="fonts/OpenSans-Regular.ttf" path="../common/resources/fonts/OpenSans-Regular.ttf" public="true" compress="auto"/>
+	</Common>
+
 </resources>

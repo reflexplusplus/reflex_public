@@ -1,17 +1,20 @@
 // Decisions about browser defaults stay in this main-thread handler. Reflex
 // receives input asynchronously on its application worker, as on Android.
-import { attachTouchInput } from "./touch.js?r6-dev";
+import { attachTouchInput } from "./touch.js?r7-dev";
 
-export function attachInput(canvas, worker, touchOptions) {
+export function attachInput(canvas, worker, timeOrigin) {
     const removals = [];
-    const pressedButtons = new Set();
+    let activePointer;
+    let pressedButtons = 0;
+    let pointerX, pointerY;
+    let lastPress;
     let pendingLeave;
     let pointerEntered = false;
     canvas.tabIndex = 0;
     // Keep the application surface keyboard-focusable without browser focus chrome.
     canvas.style.outline = "none";
     canvas.style.touchAction = "none";
-    const touch = attachTouchInput(canvas, worker, touchOptions);
+    const touch = attachTouchInput(canvas, worker, timeOrigin);
     const modifiers = event => (event.shiftKey ? 1 : 0) | (event.ctrlKey ? 2 : 0) | (event.altKey ? 4 : 0) | (event.metaKey ? 8 : 0);
     const send = (kind, a = 0, b = 0, event = {}) => worker.postMessage({ type: "input", kind, a, b, modifiers: modifiers(event), repeat: Boolean(event.repeat) });
     const listen = (target, name, fn, options) => { target.addEventListener(name, fn, options); removals.push(() => target.removeEventListener(name, fn, options)); };
@@ -33,28 +36,62 @@ export function attachInput(canvas, worker, touchOptions) {
         enter(event);
         const rect = canvas.getBoundingClientRect();
         // CSS dimensions can compensate fractional DPR; input stays in Reflex units.
-        send(3, (event.clientX - rect.left) * Number(canvas.dataset.logicalWidth || rect.width) / rect.width, (event.clientY - rect.top) * Number(canvas.dataset.logicalHeight || rect.height) / rect.height, event);
+        pointerX = (event.clientX - rect.left) * Number(canvas.dataset.logicalWidth || rect.width) / rect.width;
+        pointerY = (event.clientY - rect.top) * Number(canvas.dataset.logicalHeight || rect.height) / rect.height;
+        send(3, pointerX, pointerY, event);
     };
     listen(canvas, "pointerenter", event => { if (event.pointerType === "touch") return; pendingLeave = undefined; enter(event); });
     listen(canvas, "pointerleave", event => {
         if (event.pointerType === "touch") return;
-        // A resize can move the canvas out from under the pointer. Keep GLX's
-        // captured pointer attached until mouse-up, including Firefox's leave
-        // between pointer-up and the corresponding compatibility mouse-up.
-        if (pressedButtons.size) pendingLeave = event;
+        // A resize can move the canvas out from under a captured pointer.
+        if (pressedButtons) pendingLeave = event;
         else leave(event);
     });
-    listen(canvas, "pointermove", event => { if (event.pointerType !== "touch") position(event); });
-    // Retain movement events when a drag crosses the canvas boundary.
-    listen(canvas, "pointerdown", event => { if (event.pointerType !== "touch") canvas.setPointerCapture(event.pointerId); });
-    listen(canvas, "mousedown", event => { if (event.sourceCapabilities?.firesTouchEvents) return; event.preventDefault(); canvas.focus(); position(event); pressedButtons.add(event.button); send(4, event.button === 2 ? 1 : 0, event.detail === 2 ? 1 : 0, event); });
-    listen(window, "mouseup", event => {
-        if (pressedButtons.delete(event.button)) send(5, event.button === 2 ? 1 : 0, 0, event);
-        if (!pressedButtons.size && pendingLeave) {
+    // Additional button presses and releases arrive as pointermove during capture.
+    const updateButtons = (event, buttons) => {
+        const changed = pressedButtons ^ buttons;
+        pressedButtons = buttons;
+        for (let bit = 1; bit <= changed; bit <<= 1) {
+            if (!(changed & bit)) continue;
+            const right = bit === 2 ? 1 : 0;
+            if (buttons & bit) {
+                // Pointer events don't carry the mouse click count.
+                const { pointerId, button, timeStamp } = event;
+                const double = lastPress && lastPress.pointerId === pointerId &&
+                    lastPress.button === button && timeStamp - lastPress.timeStamp < 400 &&
+                    Math.abs(pointerX - lastPress.x) <= 4 && Math.abs(pointerY - lastPress.y) <= 4;
+                lastPress = double ? undefined : { pointerId, button, timeStamp, x: pointerX, y: pointerY };
+                send(4, right, double ? 1 : 0, event);
+            }
+            else send(5, right, 0, event);
+        }
+    };
+    listen(canvas, "pointerdown", event => {
+        if (event.pointerType === "touch" || activePointer !== undefined) return;
+        event.preventDefault();
+        canvas.focus();
+        canvas.setPointerCapture(event.pointerId);
+        activePointer = event.pointerId;
+        position(event);
+        updateButtons(event, event.buttons);
+    });
+    listen(canvas, "pointermove", event => {
+        if (event.pointerType === "touch") return;
+        position(event);
+        if (event.pointerId === activePointer) updateButtons(event, event.buttons);
+    });
+    const finishPointer = event => {
+        if (event.pointerId !== activePointer) return;
+        activePointer = undefined;
+        if (event.type === "pointercancel") lastPress = undefined;
+        updateButtons(event, 0);
+        if (pendingLeave) {
             leave(pendingLeave);
             pendingLeave = undefined;
         }
-    });
+    };
+    listen(canvas, "pointerup", finishPointer);
+    listen(canvas, "pointercancel", finishPointer);
     listen(canvas, "contextmenu", event => event.preventDefault());
     listen(canvas, "wheel", event =>
     {
@@ -82,7 +119,7 @@ export function attachInput(canvas, worker, touchOptions) {
     });
     listen(canvas, "keyup", event => { event.preventDefault(); send(10, keys[event.code] || 0, 0, event); });
     return {
-        setTouchMode: touch.setTouchMode,
+        cancelTouches: touch.cancelTouches,
         detach: () =>
         {
             touch.detach();

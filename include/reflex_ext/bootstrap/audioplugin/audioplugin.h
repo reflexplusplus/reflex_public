@@ -230,6 +230,7 @@ inline void Reflex::Bootstrap::AudioPlugin::EndAutomation(UInt32 idx)
 {
 	REFLEX_ASSERT_MAINTHREAD("Bootstrap::AudioPlugin::EndAutomation");
 	REFLEX_ASSERT(idx < m_parameters.values.GetSize());
+	REFLEX_ASSERT(m_automating);
 
 	instance->EndAutomation(idx);
 

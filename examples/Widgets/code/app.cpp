@@ -2,8 +2,6 @@
 
 namespace Widgets { namespace {
 
-using namespace Reflex;
-
 struct AppImpl : public App
 {
 	AppImpl() : App(MakeKey32("Widgets"), 0) {}

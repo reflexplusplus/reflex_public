@@ -12,18 +12,18 @@ struct DragEditDemo : GLX::Object
 {
 	DragEditDemo()
 	{
-		drag_edit.SetRange(-10.0f, 10.0f, 0.5f);
-		drag_edit.SetDefault(0.0f);
-		drag_edit.SetValue(0.0f);
-		drag_edit.SetSensitivity(8.0f);
-		GLX::AddFloat(*this, drag_edit, GLX::kAlignmentCenter);
+		m_drag_edit.SetRange(-10.0f, 10.0f, 0.5f);
+		m_drag_edit.SetDefault(0.0f);
+		m_drag_edit.SetValue(0.0f);
+		m_drag_edit.SetSensitivity(8.0f);
+		GLX::AddFloat(*this, m_drag_edit, GLX::kAlignmentCenter);
 	}
 
 	bool OnEvent(GLX::Object & src, GLX::Event & e) override
 	{
-		if (src == drag_edit && e.id == GLX::kTransaction)
+		if (src == m_drag_edit && e.id == GLX::kTransaction)
 		{
-			output.Log("drag edit stage=", UInt(GLX::GetTransactionStage(e)), " value=", drag_edit.GetValue());
+			output.Log("drag edit stage=", UInt(GLX::GetTransactionStage(e)), " value=", m_drag_edit.GetValue());
 			return true;
 		}
 
@@ -32,10 +32,10 @@ struct DragEditDemo : GLX::Object
 
 	void OnSetStyle(const GLX::Style & style) override
 	{
-		drag_edit.SetStyle(style["DragEdit"]);
+		m_drag_edit.SetStyle(style["DragEdit"]);
 	}
 
-	GLX::DragEdit drag_edit;
+	GLX::DragEdit m_drag_edit;
 };
 
 } }

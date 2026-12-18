@@ -1,0 +1,75 @@
+legacy: true;
+
+undo:
+{
+	size: [20.0, 20.0];
+
+	layers:
+	[
+		{
+			align: top;
+
+			type: TriangleFill;
+
+			direction: left;
+
+			rotate: 0.89999997;
+
+			indent: [-1.0, -1.0, 3.0, -1.0];
+
+			size: [4.0, 8.0];
+		},
+
+		{
+			type: Circle;
+
+			range: 0.75;
+
+			start: 0.5;
+
+			rotate: 0.89999997;
+
+			indent: [2.0];
+
+			width: [1.5];
+		}
+
+	];
+};
+
+redo:
+{
+	size: [20.0, 20.0];
+
+	layers:
+	[
+		{
+			align: top;
+
+			type: TriangleFill;
+
+			direction: right;
+
+			rotate: 0.1;
+
+			indent: [3.0, -1.0, -1.0, -1.0];
+
+			size: [4.0, 8.0];
+		},
+
+		{
+			type: Circle;
+
+			range: 0.75;
+
+			start: 0.5;
+
+			rotate: 0.34999999;
+
+			indent: [2.0];
+
+			width: [1.5];
+		}
+
+	];
+};

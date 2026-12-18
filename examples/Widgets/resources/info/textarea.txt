@@ -1,0 +1,7 @@
+TextArea provides a scrollable text field. The contact form uses single-line fields. Notes uses TextArea(true) for multiline editing.
+
+Click an empty field and start typing. The hint is a separate Text layer. The used state hides it when the field has a value.
+
+Focus starts in Name. Tab cycles through the four contact fields and wraps back to Name. Shift+Tab cycles in reverse.
+
+Drag the divider to resize the panels. In Notes, press Enter to add a line.

@@ -90,38 +90,15 @@ void Reflex::IDE::Detail::TextEditor::Reveal(UInt position, UInt length)
 	Realign();
 }
 
-//void Reflex::IDE::Detail::TextEditor::SetCommentedLines(const ArrayView <UInt> & lines)
-//{
-//	m_commented_lines = lines;
-//
-//	Realign();
-//}
-
 void Reflex::IDE::Detail::TextEditor::SetError(UInt idx)
 {
-	//SetState(GLX::kSelectedState);
-
 	if (SetFiltered<Idx>(m_highlighted_line, idx))
 	{
 		auto line = GetLineCoordinates(idx);
 
 		GLX::GetContainingViewPort(*this)->Reveal(true, line.origin.y, line.size.h, 32.0f);
 
-		auto textview = m_text->GetView();
-
-		auto start = textview.data;
-
-		while (textview)
-		{
-			auto line = Data::Detail::ReadLine(textview);
-
-			if (!idx--)
-			{
-				Reveal(UInt(line.data - start), 0);
-
-				break;
-			}
-		}
+		if (idx < m_text->GetNumLine()) Reveal(UInt(m_text->GetLine(idx).data - m_text->GetView().data), 0);
 
 		Realign();
 	}

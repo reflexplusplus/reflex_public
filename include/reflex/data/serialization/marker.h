@@ -108,7 +108,7 @@ template <class TYPE> REFLEX_INLINE Reflex::Data::Marker<TYPE>::Marker(Archive &
 
 template <class TYPE> REFLEX_INLINE void Reflex::Data::Marker<TYPE>::Set(const TYPE & value)
 {
-	*Reinterpret<TYPE>(archive.GetData() + m_position) = value;
+	MemCopy(&value, archive.GetData() + m_position, sizeof(TYPE));
 }
 
 template <class HEADER> REFLEX_INLINE Reflex::Data::LegacyChunkWriter<HEADER>::LegacyChunkWriter(Archive & stream)

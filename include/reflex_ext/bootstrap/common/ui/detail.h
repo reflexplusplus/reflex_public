@@ -18,7 +18,7 @@ namespace Reflex::Bootstrap::Detail
 
 	inline FunctionPointer <Unretained<Data::PropertySet>(const GLX::Object & client)> g_create_stylesheet_options = [](const GLX::Object & client) -> Unretained<Data::PropertySet>
 	{
-		return CreateStylesheetOptions(GLX::kSystemTheme.a, GLX::kSystemTheme.b, System::GetScreens().GetFirst().size, Data::GetBool(client, GLX::kresizable));
+		return CreateStylesheetOptions(GLX::IsDarkTheme(), GLX::GetFontScale(), System::GetScreens().GetFirst().size, Data::GetBool(client, GLX::kresizable));
 	};
 
 

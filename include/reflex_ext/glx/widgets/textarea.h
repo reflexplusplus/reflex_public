@@ -39,6 +39,8 @@ public:
 
 	//access
 
+	void SetEditable(bool editable);
+
 	void ClearText();
 
 	void SetText(WString && label);
@@ -48,6 +50,12 @@ public:
 	WString::View GetText() const;
 
 	TextEditBehaviour * QueryTextEditBehaviour();
+
+
+
+private:
+
+	const Key32 m_textid;
 
 };
 
@@ -60,17 +68,20 @@ public:
 REFLEX_NS(Reflex::GLX)
 
 //setting text on TextArea container is typically unintended error, use textarea.SetText(). Cast to GLX::Object if really intended
-void ClearText(TextArea & textarea) = delete;						
+void ClearText(TextArea & textarea) = delete;
 void SetText(TextArea & textarea, WString && label, Key32 value = kvalue) = delete;
 void SetText(TextArea & textarea, const WString & label, Key32 value = kvalue) = delete;
 void SetText(TextArea & textarea, const WString::View & label, Key32 value = kvalue) = delete;
+void SetMultiLineText(TextArea &, WString &&, Key32 = kvalue) = delete;
+void SetMultiLineText(TextArea &, const WString &, Key32 = kvalue) = delete;
+void SetMultiLineText(TextArea &, ArrayView<WString>, Key32 = kvalue) = delete;
 WString::View GetText(const TextArea & textarea) = delete;
 
 REFLEX_END
 
 inline void Reflex::GLX::TextArea::ClearText()
 {
-	GLX::ClearText(GetContent());
+	GLX::ClearText(GetContent(), m_textid);
 
 	if (Core::desktop->GetFocus() == GetContent())
 	{
@@ -83,7 +94,7 @@ inline void Reflex::GLX::TextArea::ClearText()
 
 inline void Reflex::GLX::TextArea::SetText(WString && label)
 {
-	GLX::SetText(GetContent(), std::move(label));
+	GLX::SetText(GetContent(), std::move(label), m_textid);
 
 	if (Core::desktop->GetFocus() == GetContent())
 	{
@@ -101,7 +112,7 @@ inline void Reflex::GLX::TextArea::SetText(const WString & label)
 
 inline Reflex::WString::View Reflex::GLX::TextArea::GetText() const
 {
-	return GLX::GetText(GetContent());
+	return GLX::GetText(GetContent(), m_textid);
 }
 
 inline Reflex::GLX::TextEditBehaviour * Reflex::GLX::TextArea::QueryTextEditBehaviour()

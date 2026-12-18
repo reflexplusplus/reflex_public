@@ -12,7 +12,7 @@
 namespace Reflex::Data
 {
 
-	template <class TYPE> void Serialize(Data::Archive & stream, const TYPE & type);
+	template <class TYPE> void Serialize(Data::Archive & stream, const TYPE & type);	//note that CString's are limited to 65,535 bytes
 
 	template <class FIRST, class ... REST> void Serialize(Data::Archive & stream, const FIRST & t, const REST & ... args);
 

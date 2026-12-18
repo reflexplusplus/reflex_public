@@ -22,9 +22,9 @@ namespace Widgets
 	}
 
 
-	extern const DemoDesc g_button, g_popup, g_rotary_slider, g_drag_edit, g_range_bar, g_zone;
+	extern const DemoDesc g_button, g_popup, g_rotary_slider, g_drag_edit, g_range_bar, g_zone, g_text_area, g_menu;
 
-	inline ConstRef <DemoDesc> g_demos[] = { g_button, g_popup, g_rotary_slider, g_drag_edit, g_range_bar, g_zone };
+	inline ConstRef <DemoDesc> g_demos[] = { g_button, g_popup, g_rotary_slider, g_drag_edit, g_range_bar, g_zone, g_text_area, g_menu };
 
 	constexpr UInt kNumDemo = GetArraySize(g_demos);
 

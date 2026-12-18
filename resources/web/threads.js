@@ -1,7 +1,7 @@
-export function createThreadManager(module, memory, connectIO, onError, handleService, systemID, timeOrigin) {
+export function createThreadManager(module, memory, connectIO, onError, handleService, systemID, timeOrigin, importsUrl) {
     let nextId = 2;
     const workers = new Set();
-    const workerURL = new URL("./thread-worker.js?r6-dev", import.meta.url);
+    const workerURL = new URL("./thread-worker.js?r7-dev", import.meta.url);
     let stopped = false;
 
     function spawn(data, reply) {
@@ -22,7 +22,7 @@ export function createThreadManager(module, memory, connectIO, onError, handleSe
         try {
             worker = new Worker(workerURL, { type: "module" });
             workers.add(worker);
-            disconnectIO = connectIO(worker, { type: "initialize", module, memory, systemID, timeOrigin });
+            disconnectIO = connectIO(worker, { type: "initialize", module, memory, systemID, timeOrigin, importsUrl });
             worker.onmessage = event => {
                 if (!workers.has(worker)) return;
                 if (handle(event) || handleService(event)) return;

@@ -12,4 +12,9 @@
 
 	</SVGDemo>
 
+	<Common>
+		<file id="fonts/RobotoMono-Regular.ttf" path="../common/resources/fonts/RobotoMono-Regular.ttf" public="true" compress="auto"/>
+		<file id="fonts/Roboto_Mono-OFL.txt" path="../common/resources/fonts/Roboto_Mono-OFL.txt" public="true" compress="auto"/>
+	</Common>
+
 </resources>

@@ -8,7 +8,28 @@
 
 namespace DragAndDrop { namespace {	//begin internal namespace
 
-using namespace Reflex;
+void StartDropPulse(GLX::Object & row)
+{
+	auto pulse = New<GLX::PlayList>();
+	pulse->EnableLoop();
+
+	const auto edge = GLX::MakeMargin(0.0f);
+	const auto outer = GLX::MakeMargin(-7.0f);
+	const auto green = GLX::RGB(47, 185, 108, 192);
+	const auto clear = GLX::RGB(47, 185, 108, 0);
+	constexpr Float duration = 1.2f;
+
+	// Property animations start at the current value, so rewind before each pulse.
+	auto reset = GLX::AddScene(*pulse, New<GLX::Multi>());
+	GLX::AddScene(reset, 0.0f, GLX::CreateMarginPropertyAnimation("pulse_indent", outer, edge));
+	GLX::AddScene(reset, 0.0f, GLX::CreateColourPropertyAnimation("pulse_colour", clear, green));
+
+	auto ripple = GLX::AddScene(*pulse, New<GLX::Multi>());
+	GLX::AddScene(ripple, duration, GLX::InterpolatedAnimation::kEaseOut2x, GLX::CreateMarginPropertyAnimation("pulse_indent", edge, outer));
+	GLX::AddScene(ripple, duration, GLX::CreateColourPropertyAnimation("pulse_colour", green, clear));
+
+	GLX::Run(row, "drop_pulse", pulse);
+}
 
 struct ViewImpl : public View
 {
@@ -40,20 +61,24 @@ public:
 
 	const AlreadyRetained <App> app;
 
-
-	//put your GLX::Object members here
-
-
 	GLX::Button m_ide;
-
 
 	Reflex::Detail::WeakRef <GLX::Object> m_drop_target;	//weak ref is relatively expensive, but this allows us to safely support non-heaped object
 
 	Reference <Reflex::Object> m_drag_drop_visualiser;
 
-	Reference <GLX::Object> m_boxes[4] = { kNewObject, kNewObject, kNewObject, kNewObject };
+	Reference <GLX::Button> m_boxes[4] = { kNewObject, kNewObject, kNewObject, kNewObject };
 
 	GLX::Object m_rows[2];
+
+
+	static constexpr GLX::Colour kTileColours[] =
+	{
+		GLX::RGB(255, 220, 111),
+		GLX::RGB(255, 162, 82),
+		GLX::RGB(105, 224, 145),
+		GLX::RGB(208, 176, 255)
+	};
 };
 
 ViewImpl::ViewImpl(App & app)
@@ -63,7 +88,6 @@ ViewImpl::ViewImpl(App & app)
 	if constexpr (REFLEX_DEBUG)
 	{
 		GLX::SetText(m_ide, L"Console");
-		
 		GLX::AddFloat(*this, m_ide, GLX::kAlignmentTopRight);
 	}
 
@@ -73,12 +97,36 @@ ViewImpl::ViewImpl(App & app)
 
 	for (auto & i : m_boxes)
 	{
+		GLX::SetColourProperty(i, "tile_colour", kTileColours[idx]);
 		GLX::SetText(i, ToWString(idx++ + 1));
+
+		GLX::BindEvent(i, GLX::kMouseEnter, [](GLX::Object & box, GLX::Event &)
+		{
+			constexpr auto ease = GLX::InterpolatedAnimation::kEaseInOutCos;
+
+			auto pulse = New<GLX::PlayList>();
+			pulse->EnableLoop();
+
+			const GLX::Size peak = { 1.05f, 1.05f };
+			GLX::AddScene(*pulse, 0.5f, ease, GLX::CreateSizePropertyAnimation("hover_scale", GLX::kNormal, peak));
+			GLX::AddScene(*pulse, 0.5f, ease, GLX::CreateSizePropertyAnimation("hover_scale", peak, GLX::kNormal));
+			GLX::Run(box, "hover_pulse", pulse);
+
+			return true;
+		});
+
+		GLX::BindEvent(i, GLX::kMouseLeave, [](GLX::Object & box, GLX::Event &)
+		{
+			GLX::Stop(box, "hover_pulse");
+			GLX::SetSizeProperty(box, "hover_scale", GLX::kNormal);
+
+			return true;
+		});
 
 		GLX::AddInline(m_rows[0], i);
 	}
 
-	for (auto & i : m_rows) GLX::AddInline(*this, i);
+	for (auto & i : m_rows) GLX::AddInline(*this, i, GLX::kOrientationCenter);
 
 	m_drag_drop_visualiser = GLX::CreateDragDropBeginListener([this](Reflex::Object & drag_data)
 	{
@@ -88,7 +136,8 @@ ViewImpl::ViewImpl(App & app)
 
 		//create drag cursor
 		auto cursor = New<GLX::Object>();
-		GLX::SetText(cursor, GLX::GetText(origin));	
+		GLX::SetText(cursor, GLX::GetText(origin));
+		GLX::SetColourProperty(cursor, "tile_colour", GLX::GetColourProperty(origin, "tile_colour"));
 		cursor->SetStyle(GLX::FindStyle(origin, "DragCursor"));
 		GLX::EnableMouse(cursor, false, true);	//ensure doesnt intercept mouse
 		GLX::Enter(cursor, GLX::kEnterAnimationFade);
@@ -183,10 +232,12 @@ bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
 						return true;	//this allows src to receive kDragEnter/kDragLeave/kDragDrop
 
 					case GLX::kDragDropEnter:
+						StartDropPulse(dst_row);
 						dst_row->SetState("dragover");
 						return true;
 
 					case GLX::kDragDropLeave:
+						GLX::Stop(dst_row, "drop_pulse");
 						dst_row->UnsetState("dragover");
 						return true;
 
@@ -203,9 +254,6 @@ bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
 						
 						return true;
 					}
-
-					default:
-						return false;
 					}
 
 					return false;
@@ -255,9 +303,9 @@ void ViewImpl::OnSetStyle(const GLX::Style & style)
 
 	auto row_style = style["Row"];
 
-	auto box_style = row_style["Box"];
-
 	for (auto & i : m_rows) i.SetStyle(row_style);
+
+	auto box_style = row_style["Box"];
 
 	for (auto & i : m_boxes) i->SetStyle(box_style);
 }

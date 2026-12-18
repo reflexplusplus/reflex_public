@@ -8,8 +8,6 @@
 
 namespace DragAndDrop { namespace {	//begin internal namespace
 
-using namespace Reflex;
-
 struct AppImpl : public App
 {
 	static constexpr UInt16 kChunkVersion = 0;

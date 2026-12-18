@@ -11,49 +11,49 @@
 namespace Reflex::GLX
 {
 
-	void UnsetPoint(Data::PropertySet & object, Key32 property_id);
-
-	void SetPoint(Data::PropertySet & object, Key32 property_id, Point value);
-
-	Point GetPoint(const Data::PropertySet & object, Key32 property_id, Point fallback = {});
-
-	ConstAlreadyRetained <PointProperty> GetPointProperty(const Data::PropertySet & object, Key32 property_id);
-
-
-	void UnsetSize(Data::PropertySet & object, Key32 property_id);
-
-	void SetSize(Data::PropertySet & object, Key32 property_id, Size value);
-
-	Size GetSize(const Data::PropertySet & object, Key32 property_id, Size fallback = {});
-
-	ConstAlreadyRetained <SizeProperty> GetSizeProperty(const Data::PropertySet & object, Key32 property_id);
+	void UnsetPointProperty(Data::PropertySet & object, Key32 property_id);
+	
+	void SetPointProperty(Data::PropertySet & object, Key32 property_id, Point value);
+	
+	Point GetPointProperty(const Data::PropertySet & object, Key32 property_id);
+	
+	Point GetPointProperty(const Data::PropertySet & object, Key32 property_id, Point fallback);
 
 
-	void UnsetMargin(Data::PropertySet & object, Key32 property_id);
-
-	void SetMargin(Data::PropertySet & object, Key32 property_id, const Margin & value);
-
-	Margin GetMargin(const Data::PropertySet & object, Key32 property_id, const Margin & fallback = {});
-
-	ConstAlreadyRetained <MarginProperty> GetMarginProperty(const Data::PropertySet & object, Key32 property_id);
-
-
-	void UnsetColour(Data::PropertySet & object, Key32 property_id);
-
-	void SetColour(Data::PropertySet & object, Key32 property_id, const Colour & value);
-
-	Colour GetColour(const Data::PropertySet & object, Key32 property_id, const Colour & fallback = kWhite);
-
-	ConstAlreadyRetained <ColourProperty> GetColourProperty(const Data::PropertySet & object, Key32 property_id);
+	void UnsetSizeProperty(Data::PropertySet & object, Key32 property_id);
+	
+	void SetSizeProperty(Data::PropertySet & object, Key32 property_id, Size value);
+	
+	Size GetSizeProperty(const Data::PropertySet & object, Key32 property_id);
+	
+	Size GetSizeProperty(const Data::PropertySet & object, Key32 property_id, Size fallback);
 
 
-	void UnsetColor(Data::PropertySet & object, Key32 property_id);
+	void UnsetMarginProperty(Data::PropertySet & object, Key32 property_id);
+	
+	void SetMarginProperty(Data::PropertySet & object, Key32 property_id, const Margin & value);
+	
+	Margin GetMarginProperty(const Data::PropertySet & object, Key32 property_id);
+	
+	Margin GetMarginProperty(const Data::PropertySet & object, Key32 property_id, const Margin & fallback);
 
-	void SetColor(Data::PropertySet & object, Key32 property_id, const Colour & value);
 
-	Colour GetColor(const Data::PropertySet & object, Key32 property_id, const Colour & fallback = kWhite);
+	void UnsetColourProperty(Data::PropertySet & object, Key32 property_id);
+	
+	void SetColourProperty(Data::PropertySet & object, Key32 property_id, const Colour & value);
+	
+	Colour GetColourProperty(const Data::PropertySet & object, Key32 property_id);
+	
+	Colour GetColourProperty(const Data::PropertySet & object, Key32 property_id, const Colour & fallback);
 
-	ConstAlreadyRetained <ColourProperty> GetColorProperty(const Data::PropertySet & object, Key32 property_id);
+
+	void UnsetColorProperty(Data::PropertySet & object, Key32 property_id);
+	
+	void SetColorProperty(Data::PropertySet & object, Key32 property_id, const Colour & value);
+	
+	Colour GetColorProperty(const Data::PropertySet & object, Key32 property_id);
+	
+	Colour GetColorProperty(const Data::PropertySet & object, Key32 property_id, const Colour & fallback);
 
 }
 
@@ -63,22 +63,120 @@ namespace Reflex::GLX
 //
 //impl
 
-inline void Reflex::GLX::UnsetColor(Data::PropertySet & object, Key32 property_id)
+REFLEX_NS(Reflex::GLX::Detail)
+
+ConstAlreadyRetained <PointProperty> GetPointProperty(const Data::PropertySet & object, Key32 property_id);
+ConstAlreadyRetained <SizeProperty> GetSizeProperty(const Data::PropertySet & object, Key32 property_id);
+ConstAlreadyRetained <MarginProperty> GetMarginProperty(const Data::PropertySet & object, Key32 property_id);
+ConstAlreadyRetained <ColourProperty> GetColourProperty(const Data::PropertySet & object, Key32 property_id);
+
+REFLEX_INLINE ConstAlreadyRetained <ColourProperty> GetColorProperty(const Data::PropertySet & object, Key32 property_id)
 {
-	UnsetColour(object, property_id);
+	return Detail::GetColourProperty(object, property_id);
 }
 
-inline void Reflex::GLX::SetColor(Data::PropertySet & object, Key32 property_id, const Colour & value)
+REFLEX_END
+
+REFLEX_NS(Reflex::GLX)
+
+[[deprecated("Use UnsetPointProperty")]] inline void UnsetPoint(Data::PropertySet & object, Key32 property_id)
 {
-	SetColour(object, property_id, value);
+	UnsetPointProperty(object, property_id);
 }
 
-inline Reflex::GLX::Colour Reflex::GLX::GetColor(const Data::PropertySet & object, Key32 property_id, const Colour & fallback)
+[[deprecated("Use SetPointProperty")]] inline void SetPoint(Data::PropertySet & object, Key32 property_id, Point value)
 {
-	return GetColour(object, property_id, fallback);
+	SetPointProperty(object, property_id, value);
 }
 
-inline Reflex::ConstAlreadyRetained <Reflex::GLX::ColourProperty> Reflex::GLX::GetColorProperty(const Data::PropertySet & object, Key32 property_id)
+[[deprecated("Use GetPointProperty")]] inline Point GetPoint(const Data::PropertySet & object, Key32 property_id, Point fallback = {})
 {
-	return GetColourProperty(object, property_id);
+	return GetPointProperty(object, property_id, fallback);
+}
+
+[[deprecated("Use UnsetSizeProperty")]] inline void UnsetSize(Data::PropertySet & object, Key32 property_id)
+{
+	UnsetSizeProperty(object, property_id);
+}
+
+[[deprecated("Use SetSizeProperty")]] inline void SetSize(Data::PropertySet & object, Key32 property_id, Size value)
+{
+	SetSizeProperty(object, property_id, value);
+}
+
+[[deprecated("Use GetSizeProperty")]] inline Size GetSize(const Data::PropertySet & object, Key32 property_id, Size fallback = {})
+{
+	return GetSizeProperty(object, property_id, fallback);
+}
+
+[[deprecated("Use UnsetColourProperty")]] inline void UnsetColour(Data::PropertySet & object, Key32 property_id)
+{
+	UnsetColourProperty(object, property_id);
+}
+
+[[deprecated("Use SetColourProperty")]] inline void SetColour(Data::PropertySet & object, Key32 property_id, const Colour & value)
+{
+	SetColourProperty(object, property_id, value);
+}
+
+[[deprecated("Use GetColourProperty")]] inline Colour GetColour(const Data::PropertySet & object, Key32 property_id, const Colour & fallback = kWhite)
+{
+	return GetColourProperty(object, property_id, fallback);
+}
+
+[[deprecated("Use UnsetColorProperty")]] inline void UnsetColor(Data::PropertySet & object, Key32 property_id)
+{
+	UnsetColorProperty(object, property_id);
+}
+
+[[deprecated("Use SetColorProperty")]] inline void SetColor(Data::PropertySet & object, Key32 property_id, const Colour & value)
+{
+	SetColorProperty(object, property_id, value);
+}
+
+[[deprecated("Use GetColorProperty")]] inline Colour GetColor(const Data::PropertySet & object, Key32 property_id, const Colour & fallback = kWhite)
+{
+	return GetColorProperty(object, property_id, fallback);
+}
+
+REFLEX_END
+
+REFLEX_INLINE Reflex::GLX::Point Reflex::GLX::GetPointProperty(const Data::PropertySet & object, Key32 property_id)
+{
+	return Detail::GetPointProperty(object, property_id)->value;
+}
+
+REFLEX_INLINE Reflex::GLX::Size Reflex::GLX::GetSizeProperty(const Data::PropertySet & object, Key32 property_id)
+{
+	return Detail::GetSizeProperty(object, property_id)->value;
+}
+
+REFLEX_INLINE Reflex::GLX::Margin Reflex::GLX::GetMarginProperty(const Data::PropertySet & object, Key32 property_id)
+{
+	return Detail::GetMarginProperty(object, property_id)->value;
+}
+
+REFLEX_INLINE Reflex::GLX::Colour Reflex::GLX::GetColourProperty(const Data::PropertySet & object, Key32 property_id)
+{
+	return Detail::GetColourProperty(object, property_id)->value;
+}
+
+REFLEX_INLINE Reflex::GLX::Colour Reflex::GLX::GetColorProperty(const Data::PropertySet & object, Key32 property_id)
+{
+	return Detail::GetColorProperty(object, property_id)->value;
+}
+
+REFLEX_INLINE void Reflex::GLX::UnsetColorProperty(Data::PropertySet & object, Key32 property_id)
+{
+	UnsetColourProperty(object, property_id);
+}
+
+REFLEX_INLINE void Reflex::GLX::SetColorProperty(Data::PropertySet & object, Key32 property_id, const Colour & value)
+{
+	SetColourProperty(object, property_id, value);
+}
+
+REFLEX_INLINE Reflex::GLX::Colour Reflex::GLX::GetColorProperty(const Data::PropertySet & object, Key32 property_id, const Colour & fallback)
+{
+	return GetColourProperty(object, property_id, fallback);
 }

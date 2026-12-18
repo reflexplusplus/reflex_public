@@ -1,10 +1,10 @@
 // Page-side loader. Reflex application execution takes place in the worker.
 const PAGE_BYTES = 65536;
-import { createMIDIManager } from "./midi.js?r6-dev";
-import { createThreadManager } from "./threads.js?r6-dev";
-import { attachInput } from "./input.js?r6-dev";
-import { createIOManager } from "./io.js?r6-dev";
-import { createSecretStorageManager } from "./secret-storage.js?r6-dev";
+import { createMIDIManager } from "./midi.js?r7-dev";
+import { createThreadManager } from "./threads.js?r7-dev";
+import { attachInput } from "./input.js?r7-dev";
+import { createIOManager } from "./io.js?r7-dev";
+import { createSecretStorageManager } from "./secret-storage.js?r7-dev";
 
 function workerError(message) {
     const error = new Error(message);
@@ -66,8 +66,8 @@ async function downloadModule(response, onProgress) {
     return bytes.buffer;
 }
 
-export async function startReflex({ moduleUrl, canvas, initialBytes, maximumBytes, commandLine = [], onError = console.error, onProgress, touchMode = "raw", secretStorage = false }) {
-    if (touchMode !== "raw" && touchMode !== "viewport") throw new Error('touchMode must be "raw" or "viewport"');
+export async function startReflex({ moduleUrl, canvas, initialBytes, maximumBytes, commandLine = [], onError = console.error, onProgress, importsUrl, importsPort, secretStorage = false,
+    getScreenSize = () => ({ width: window.innerWidth, height: window.innerHeight }) }) {
     if (!globalThis.crossOriginIsolated)
         throw new Error("Reflex shared memory requires cross-origin isolation (COOP/COEP)");
     const initial = pages(initialBytes, "initialBytes");
@@ -75,6 +75,8 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     if (initial > maximum) throw new RangeError("Initial memory exceeds maximum memory");
     if (!canvas || typeof canvas.transferControlToOffscreen !== "function")
         throw new Error("Reflex requires a canvas with OffscreenCanvas support");
+    const applicationImportsUrl = importsUrl === undefined ? undefined : new URL(importsUrl, document.baseURI).href;
+    if (importsPort && !applicationImportsUrl) throw new Error("importsPort requires importsUrl");
     const storage = await navigator.storage.getDirectory();
     for (const name of ["temp", "user_data", "user_documents"])
     {
@@ -88,27 +90,14 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     const midiSupported = exports.has("reflexMidiPorts") && exports.has("reflexMidiInput");
     const memory = new WebAssembly.Memory({ initial, maximum, shared: true });
     const timeOrigin = performance.timeOrigin + performance.now();
-    const worker = new Worker(new URL("./application-worker.js?r6-dev", import.meta.url), { type: "module" });
-    // Runtime-owned control also supports custom/older project scaffolds.
-    const windowSelector = document.createElement("select");
-    windowSelector.setAttribute("aria-label", "Window");
-    windowSelector.hidden = true;
-    const header = document.querySelector("header");
-    if (header) header.prepend(windowSelector);
-    else canvas.before(windowSelector);
-    windowSelector.onchange = () => {
-        worker.postMessage({ type: "select-window", id: Number(windowSelector.value) });
-        canvas.focus();
-    };
-    const updateWindow = data => {
-        let option = Array.from(windowSelector.options).find(item => Number(item.value) === data.id);
-        if (!data.alive) { option?.remove(); }
-        else {
-            if (!option) { option = document.createElement("option"); option.value = String(data.id); windowSelector.append(option); }
-            option.textContent = data.title || `Window ${data.id}`;
-            if (data.selected) windowSelector.value = String(data.id);
-        }
-        windowSelector.hidden = windowSelector.options.length < 2;
+    const worker = new Worker(new URL("./application-worker.js?r7-dev", import.meta.url), { type: "module" });
+    const windows = new Map();
+    const windowListeners = new Set();
+    const getWindows = () => Array.from(windows.values());
+    const updateWindow = ({ id, title, alive, selected }) => {
+        if (alive) windows.set(id, Object.freeze({ id, title, selected }));
+        else windows.delete(id);
+        for (const listener of windowListeners) listener(getWindows());
     };
     const io = createIOManager(memory, failRuntime);
     const secrets = createSecretStorageManager(memory, secretStorage === true);
@@ -182,10 +171,9 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         return true;
     };
     const systemID = readSystemID();
-    const threads = createThreadManager(module, memory, io.connect, failRuntime, handleService, systemID, timeOrigin);
+    const threads = createThreadManager(module, memory, io.connect, failRuntime, handleService, systemID, timeOrigin, applicationImportsUrl);
     let detachInput = () => {};
     let detachDensity = () => {};
-    let detachFit = () => {};
     let detachAudio = () => {};
     // Keep Reflex's integer density and compensate CSS sizing so each backing
     // pixel maps to one physical display pixel, including fractional browser DPR.
@@ -193,17 +181,30 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     let pixelRatio = readPixelRatio();
     let density = Math.max(1, Math.ceil(pixelRatio));
     let logicalSize;
-    let refreshFit = () => {};
     const cssScale = () => density / pixelRatio;
-    const setSize = ({ width, height }) => {
-        logicalSize = { width, height };
+    const logicalScreenSize = ({ width, height }) => ({
+        width: Math.max(1, Math.floor(width / cssScale())),
+        height: Math.max(1, Math.floor(height / cssScale())),
+        density
+    });
+    let screenSize;
+    const setScreenSize = (width, height) => {
+        const next = logicalScreenSize({ width, height });
+        if (next.width === screenSize.width && next.height === screenSize.height && next.density === screenSize.density) return;
+        screenSize = next;
+        if (!failure) worker.postMessage({ type: "screen-size", screenSize });
+    };
+    const setSize = size => {
+        logicalSize = size;
+        const { width, height, minWidth, minHeight, windowId } = size;
+        canvas.dataset.minWidth = minWidth;
+        canvas.dataset.minHeight = minHeight;
+        canvas.dataset.windowId = windowId;
         canvas.style.width = `${width * cssScale()}px`;
         canvas.style.height = `${height * cssScale()}px`;
         canvas.dataset.logicalWidth = width;
         canvas.dataset.logicalHeight = height;
     };
-    let verification;
-    let threadBenchmark;
     let audioConfiguration;
     let audioContext, audioNode;
     let audioInitialization;
@@ -211,34 +212,8 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     let audioRequested = false;
     let audioOnState = () => {};
     let audioOnStats = () => {};
-    let viewportScale = 1;
-    let viewportX = 0;
-    let viewportY = 0;
-    const originalTransform = canvas.style.transform;
-    const originalTransformOrigin = canvas.style.transformOrigin;
-    const resetTouchViewport = () =>
-    {
-        viewportScale = 1;
-        viewportX = 0;
-        viewportY = 0;
-        canvas.style.transform = originalTransform;
-        canvas.style.transformOrigin = originalTransformOrigin;
-    };
-    const onViewportGesture = ({ x, y, previousX, previousY, scale }) =>
-    {
-        const rect = canvas.getBoundingClientRect();
-        const nextScale = Math.max(0.25, Math.min(8, viewportScale * scale));
-        const factor = nextScale / viewportScale;
-        viewportX += x - previousX + (previousX - rect.left) * (1 - factor);
-        viewportY += y - previousY + (previousY - rect.top) * (1 - factor);
-        viewportScale = nextScale;
-        canvas.style.transformOrigin = "0 0";
-        canvas.style.transform = `translate(${viewportX}px, ${viewportY}px) scale(${viewportScale})`;
-    };
     const reportError = error =>
     {
-        if (threadBenchmark) { threadBenchmark.reject(error); threadBenchmark = undefined; }
-        if (verification) { verification.reject(error); verification = undefined; }
         if (audioConfiguration) { audioConfiguration.reject(error); audioConfiguration = undefined; }
         onError(error);
     };
@@ -252,9 +227,9 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         io.stop();
         secrets.stop();
         midi.stop();
-        windowSelector.remove();
-        resetTouchViewport();
-        detachFit();
+        windows.clear();
+        for (const listener of windowListeners) listener([]);
+        windowListeners.clear();
         detachAudio();
         if (audioContext) audioContext.close().catch(onError);
         detachDensity();
@@ -273,7 +248,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     }
     const initializeAudio = async () =>
     {
-        await audioContext.audioWorklet.addModule(new URL("./audio-worklet.js?r6-dev", import.meta.url));
+        await audioContext.audioWorklet.addModule(new URL("./audio-worklet.js?r7-dev", import.meta.url));
         if (failure) throw failure;
         const pointer = await new Promise((resolve, reject) =>
         {
@@ -330,23 +305,24 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
                 else if (data.type === "ready") resolve();
                 else if (data.type === "error") failRuntime(workerError(data.message));
             };
-            io.connect(worker, { type: "start", module, memory, canvas: offscreen, density, systemID, timeOrigin, commandLine }, [offscreen]);
+            const transfer = importsPort ? [offscreen, importsPort] : [offscreen];
+            screenSize = logicalScreenSize(getScreenSize());
+            io.connect(worker, { type: "start", module, memory, canvas: offscreen, screenSize, systemID, timeOrigin, commandLine,
+                importsUrl: applicationImportsUrl, pagePort: importsPort }, transfer);
         });
         rejectStartup = undefined;
         worker.onmessage = event => {
             if (failure) return;
             if (threads.handle(event) || handleService(event)) return;
             const { data } = event;
-            if (data.type === "threads-benchmarked" && threadBenchmark) { threadBenchmark.resolve(data.samples); threadBenchmark = undefined; }
             if (data.type === "size") setSize(data);
             if (data.type === "window") updateWindow(data);
             if (data.type === "title") document.title = data.text;
             if (data.type === "cursor") canvas.style.cursor = data.cursor;
             if (data.type === "error") failRuntime(workerError(data.message));
             if (data.type === "audio-configured" && audioConfiguration) { audioConfiguration.resolve(data.pointer); audioConfiguration = undefined; }
-            if (data.type === "verified" && verification) { verification.resolve(data.result); verification = undefined; }
         };
-        const input = attachInput(canvas, worker, { touchMode, timeOrigin, onViewportGesture });
+        const input = attachInput(canvas, worker, timeOrigin);
         detachInput = input.detach;
         if (audioSupported)
         {
@@ -368,56 +344,37 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         };
         const updateDensity = () => {
             pixelRatio = readPixelRatio();
-            const next = Math.max(1, Math.ceil(pixelRatio));
-            if (next !== density) { density = next; worker.postMessage({ type: "density", density }); }
+            density = Math.max(1, Math.ceil(pixelRatio));
+            const { width, height } = getScreenSize();
+            setScreenSize(width, height);
             if (logicalSize) setSize(logicalSize);
-            refreshFit();
             watchDensity();
         };
         watchDensity();
         window.addEventListener("resize", updateDensity);
         detachDensity = () => { media.removeEventListener("change", updateDensity); window.removeEventListener("resize", updateDensity); };
         updateDensity();
-        let fit = false, fitElement, lastFitSize = "";
-        const updateFit = () => {
-            const rect = canvas.getBoundingClientRect();
-            const width = Math.max(1, Math.floor((fitElement ? fitElement.clientWidth : window.innerWidth - (rect.left - viewportX)) / cssScale()));
-            const height = Math.max(1, Math.floor((fitElement ? fitElement.clientHeight : window.innerHeight - (rect.top - viewportY)) / cssScale()));
-            const signature = `${fit}:${width}:${height}`;
-            if (signature === lastFitSize) return;
-            lastFitSize = signature;
-            worker.postMessage({ type: "fit", fit, width, height });
+        const setWindowSize = (width, height) => {
+            if (!failure) worker.postMessage({ type: "window-size", width: Math.max(1, Math.floor(width)), height: Math.max(1, Math.floor(height)) });
         };
-        const resizeFit = () => { if (fit) updateFit(); };
-        refreshFit = resizeFit;
-        window.addEventListener("resize", resizeFit);
-        // Header/status changes can alter the available height independently
-        // of browser resize. Deduplication prevents canvas-size feedback loops.
-        const observer = new ResizeObserver(() => { if (fit) updateFit(); });
-        observer.observe(canvas.parentElement);
-        detachFit = () => { window.removeEventListener("resize", resizeFit); observer.disconnect(); };
         return {
             memory,
-            setTouchMode: input.setTouchMode,
-            resetTouchViewport,
-            benchmarkThreads: (count = 20) => {
-                if (failure) return Promise.reject(failure);
-                if (!WebAssembly.Module.exports(module).some(item => item.name === "reflexBenchmarkThreads"))
-                    return Promise.reject(new Error("Thread benchmark requires the Test Project"));
-                if (threadBenchmark) return Promise.reject(new Error("Thread benchmark already running"));
-                if (!Number.isSafeInteger(count) || count < 1 || count > 100)
-                    return Promise.reject(new RangeError("Thread benchmark count must be 1..100"));
-                return new Promise((resolve, reject) => { threadBenchmark = { resolve, reject }; worker.postMessage({ type: "benchmark-threads", count }); });
-            },
+            cancelTouches: input.cancelTouches,
             audioSupported,
-            setFit: (value, element) => { if (failure) return; fit = Boolean(value); fitElement = element; observer.disconnect(); observer.observe(fitElement || canvas.parentElement); updateFit(); },
+            get cssScale() { return cssScale(); },
+            setScreenSize,
+            setWindowSize,
+            getWindows,
+            onWindowsChanged(listener) {
+                windowListeners.add(listener);
+                listener(getWindows());
+                return () => windowListeners.delete(listener);
+            },
+            selectWindow(id) {
+                worker.postMessage({ type: "select-window", id });
+            },
             runAudio,
             pauseAudio: () => { audioRequested = false; return audioContext ? audioContext.suspend() : Promise.resolve(); },
-            verify: () => {
-                if (failure) return Promise.reject(failure);
-                if (verification) return Promise.reject(new Error("Verification already running"));
-                return new Promise((resolve, reject) => { verification = { resolve, reject }; worker.postMessage({ type: "verify" }); });
-            },
         };
     } catch (error) {
         failure = error;

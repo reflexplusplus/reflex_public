@@ -1,0 +1,210 @@
+include: "dialog.glx";
+
+@VectorSet icons:
+{
+	path: ":res:TableEditor/icons.txt";
+};
+
+@SVG actions:
+{
+	path: "actions.svg";
+	size: 18;
+};
+
+@Font TableText:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 15;
+};
+
+size: 860,540;
+bg_colour: 255;
+
+TableMenu:
+{
+	animate: true;
+	render_pad: 8;
+	
+	size: 148,0;
+	align: fit;
+
+	bg: Shadow(offset: 0,1),Fill();
+	fg: Border(width: 1; colour: 207,216,227);
+
+	separator: { size: 148,1; bg_colour: 226,232,240; };
+
+	item:
+	{
+		size: 148,32;
+		bg: Text(font: GridText; justify: left; indent: 12,0; overflow: ellipsis; colour: 30,41,59);
+
+		@State hover:
+		{
+			bg_colour: 224,231,239;
+		};
+	};
+
+	folder:
+	{
+		inherit: item;
+		fg: Align(position: right; indent: 12,0; size: 5,9; content:
+			Path(normalized: true; points: [0,0, 1,0.5, 0,1]; width: 1.5; colour: 64,83,101));
+	};
+};
+
+menu: { inherit: TableMenu; };
+
+Toolbar:
+{
+	size: 52;
+	padding: 10;
+	bg_colour: 255;
+
+	MenuButton:
+	{
+		size: 32,32;
+		margin: 0,0,8,0;
+		render: x4;
+		bg: Fill(corner: 5; colour: 232,238,243);
+		fg: TriangleFill(direction: bottom; corner: 1; indent: 10,12; colour: 32,55,78);
+		@State hover: { bg: Fill(corner: 5; colour: 209,224,237); };
+		menu: { inherit: TableMenu; };
+	};
+
+	Add:
+	{
+		render: x4;
+		size: 84,32;
+		margin: 0,0,8,0;
+		bg: Fill(corner: 5; colour: 0,97,94);
+		fg: Image(source: actions > add; anchor: left; indent: 15,0; colour: 255),
+		Text(font: TableText; justify: left; indent: 38,0,0,0; colour: 255);
+		@State hover: { bg: Fill(corner: 5; colour: 0,119,111); };
+	};
+
+	Delete:
+	{
+		render: x4;
+		size: 98,32;
+		bg: Border(corner: 5; width: 1; colour: 174,194,211);
+		fg: Image(source: actions > delete; anchor: left; indent: 13,0; colour: 30,47,65),
+		Text(font: TableText; justify: left; indent: 37,0,0,0; colour: 30,47,65);
+		@State hover: { bg: Fill(corner: 5; colour: 228,237,244); };
+		@State inactive: { opacity: 0.45; };
+	};
+
+	Undo:
+	{
+		transition: 0.125;
+		render: x4;
+		opacity: 0.85;
+		size: 29,32;
+		margin: 6,0,0,0;
+		bg: Image(source: icons > undo; indent: 2; anchor: right; colour: 32,55,78);
+		@State hover: { opacity: 1; };
+		@State inactive: { opacity: 0.3; };
+	};
+
+	Redo:
+	{
+		inherit: Undo;
+		margin: 0;
+		bg: Image(source: icons > redo; indent: 2; anchor: left; colour: 32,55,78);
+	};
+
+	Status:
+	{
+		size: 0,32;
+		bg: Text(font: TableText; justify: right; indent: 12,0; overflow: ellipsis; colour: 54,74,95);
+	};
+};
+
+Cell:
+{
+	size: 0,30;
+	clip: true;
+	fg: Text(font: TableText; justify: left; indent: 12,0; overflow: ellipsis; colour: 23,36,52);
+	@State active:
+	{
+		bg_colour: 255;
+		bg: Border(width: 1; colour: 0,119,111);
+		fg: TextEdit(font: TableText; justify: left; indent: 12,0; autofit: y; colour: 23,36,52; selection_colour: 186,224,221);
+	};
+};
+
+Header:
+{
+	size: 30;
+	bg_colour: 228,236,243;
+	body: { clip: true; };
+
+	content:
+	{
+		size: 0,30;
+
+		Cell:
+		{
+			inherit: Cell;
+			size: 48,30;
+			bg:
+			Line(position: right; colour: 207,216,227),
+			Line(position: bottom; colour: 226,232,240);
+			
+			fg:
+			Text(font: TableText; justify: left; indent: 12,0,26,0; overflow: ellipsis; colour: 30,47,65);
+
+			@State hover: { bg_colour: 211,225,239; };
+
+			Filter:
+			{
+				render: x4;
+				size: 18,18;
+				margin: 0,0,8,0;
+				
+				fg: Align(position: center; size: 12,12; content:
+					Path(normalized: true; closed: true; points: [0,0, 1,0, 0.62,0.48, 0.62,0.85, 0.38,1, 0.38,0.48];
+						width: 1.5; join: round; colour: 19,108,94));
+			};
+		};
+	};
+};
+
+Body:
+{
+	clip: true;
+	body: { clip: true; };
+
+	x: { inherit: scrollbar; };
+	y: { inherit: scrollbar; };
+
+	content:
+	{
+		item:
+		{
+			size: 0,30;
+			@Alias Cell;
+			bg: Line(position: bottom; colour: 225,232,239);
+			@State alternate: { bg_colour: 245,248,251; };
+			@State hover: { bg_colour: 232,242,246; };
+			@State selected:
+			{
+				bg_colour: 216,238,236;
+				fg: Line(position: left; width: 5; colour: 0,119,111);
+			};
+		};
+	};
+};
+
+BusyOverlay:
+{
+	render: false;
+	bg_colour: 248,250,252,128;
+	
+	fg: 
+	Align
+	(
+		size: 96; 
+		position: center; 
+		content: Render(density: 4; content: Circle(width: 6; colour: 19,108,94; sweep: &range; round_cap: true))
+	);
+};

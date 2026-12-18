@@ -55,11 +55,7 @@ template <> struct ArrayDecoder <WChar>
 
 template <class TYPE> REFLEX_INLINE void ArrayDecoder<TYPE>::RestoreImpl(Archive::View & stream, TYPE * data, UInt size)
 {
-	if constexpr (kIsDeserializable<TYPE>)
-	{
-		REFLEX_LOOP_PTR(data, ptr, size) Detail::RestoreImpl(stream, *ptr);
-	}
-	else if constexpr (kIsRawCopyable<TYPE>)
+	if constexpr (kIsRawSerializable<TYPE>)
 	{
 		UInt nbytes = size * sizeof(TYPE);
 
@@ -86,7 +82,7 @@ template <class TYPE> REFLEX_INLINE void ArrayDecoder<TYPE>::RestoreImpl(Archive
 
 template <class TYPE> REFLEX_INLINE void ArrayDecoder<TYPE>::RestoreImpl(Archive::View & stream, ArrayView <TYPE> & data)
 {
-	REFLEX_STATIC_ASSERT(IsRawCopyable<TYPE>::value);
+	REFLEX_STATIC_ASSERT(kIsRawSerializable<TYPE>);
 
 	typename IndexType<Array<TYPE>>::Type size;
 
@@ -107,56 +103,10 @@ template <UInt IDX, class TUPLE> void RestoreTuple(Archive::View & stream, TUPLE
 	}
 }
 
-template <class TYPE, UInt SIZE> REFLEX_INLINE void RawCopyChunked(const void * src, void * dst)
-{
-	auto pdst = Reinterpret<TYPE>(dst);
-
-	REFLEX_LOOP_PTR(Reinterpret<TYPE>(src), psrc, (SIZE / sizeof(TYPE)))
-	{
-		*pdst++ = *psrc;
-	}
-}
-
+// memcpy keeps this defined for any trivially copyable type under strict aliasing
 template <UInt SIZE> REFLEX_INLINE void RawCopy(const void * src, void * dst)
 {
-	switch (SIZE)
-	{
-	case 1:
-		*Reinterpret<UInt8>(dst) = *Reinterpret<UInt8>(src);
-		break;
-
-	case 2:
-		*Reinterpret<UInt16>(dst) = *Reinterpret<UInt16>(src);
-		break;
-
-	case 4:
-		*Reinterpret<UInt32>(dst) = *Reinterpret<UInt32>(src);
-		break;
-
-	case 8:
-		*Reinterpret<UInt64>(dst) = *Reinterpret<UInt64>(src);
-		break;
-
-	case 16:
-		*Reinterpret<UInt64>(dst) = *Reinterpret<UInt64>(src);
-		Reinterpret<UInt64>(dst)[1] = Reinterpret<UInt64>(src)[1];
-		break;
-
-	default:
-		if constexpr (((SIZE / 8) * 8) == SIZE)
-		{
-			RawCopyChunked<UInt64,SIZE>(src, dst);
-		}
-		else if constexpr (((SIZE / 4) * 4) == SIZE)
-		{
-			RawCopyChunked<UInt32,SIZE>(src, dst);
-		}
-		else
-		{
-			MemCopy(src, dst, SIZE);
-		}
-		break;
-	}
+	MemCopy(src, dst, SIZE);
 }
 
 template <class TYPE> REFLEX_INLINE void ReadRaw(Archive::View & stream, TYPE & value)
@@ -200,11 +150,7 @@ template <class ... VARGS> REFLEX_INLINE void RestoreImpl(Archive::View & stream
 {
 	using Type = Tuple <VARGS...>;
 
-	if constexpr ((kIsDeserializable<VARGS> || ...))
-	{
-		RestoreTuple<0>(stream, value);
-	}
-	else if constexpr (kIsRawCopyable<Type>)
+	if constexpr (kIsRawSerializable<Type>)
 	{
 		RawCopy<sizeof(Type)>(stream.data, &value);
 

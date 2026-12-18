@@ -48,6 +48,35 @@ template <class TYPE> concept IsDeserializable = requires(TYPE & value, Archive:
 template <class TYPE> constexpr bool kIsDeserializable = IsDeserializable<TYPE>;
 
 
+template <class TYPE> struct IsRawSerializable
+{
+	static constexpr bool value = kIsRawCopyable<TYPE> && !kIsSerializable<TYPE> && !kIsDeserializable<TYPE>;
+};
+
+REFLEX_PUBLISH_TRAIT_VALUE(IsRawSerializable);
+
+template <> struct IsRawSerializable <bool> { static constexpr bool value = false; };
+
+template <> struct IsRawSerializable <WChar> { static constexpr bool value = false; };
+
+template <> struct IsRawSerializable <NullType> { static constexpr bool value = false; };
+
+template <class TYPE> struct IsRawSerializable < ArrayRegion <TYPE> > { static constexpr bool value = false; };
+
+template <class TYPE> struct IsRawSerializable < TRef <TYPE> > { static constexpr bool value = false; };
+
+template <class TYPE> struct IsRawSerializable <const TYPE> : IsRawSerializable<TYPE> {};
+
+template <class TYPE, UInt SIZE> struct IsRawSerializable <TYPE[SIZE]> : IsRawSerializable<TYPE> {};
+
+template <class TYPE, UInt SIZE> struct IsRawSerializable <const TYPE[SIZE]> : IsRawSerializable<TYPE> {};
+
+template <class ... VARGS> struct IsRawSerializable < Tuple <VARGS...> >
+{
+	static constexpr bool value = kIsRawCopyable<Tuple<VARGS...>> && AndTraits<IsRawSerializable, VARGS...>::value;
+};
+
+
 template <class TYPE> struct IndexType { typedef UInt32 Type; };
 
 REFLEX_END

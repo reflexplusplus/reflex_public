@@ -4,7 +4,7 @@
 
 @Font Medium:
 {
-	path: "fonts/OpenSans/static/OpenSans/OpenSans-Regular.ttf";
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
 	size: 12;
 };
 
@@ -17,14 +17,14 @@ menu:
 	animate: true;
 
 	bg:
-	Shadow(blur: 8; colour: 0,64; corner: 8),
+	Shadow(blur: 12; colour: 0,64; corner: 4),
 	Fill(colour: 255; corner: 8);
 
 	item:
 	{
 		transition: 0.125;
-		size: 26;
-		fg: Text(indent: 4,10; colour: 32; font: Medium; value: &value; justify: left);
+		size: 156,28;
+		fg: Text(indent: 10,4,30,4; colour: 32; font: Medium; justify: left);
 
 		@State hover:
 		{
@@ -42,5 +42,34 @@ menu:
 				Border(indent: 1,0; corner: 4; colour: 220);
 			};
 		};
+	};
+
+	option:
+	{
+		inherit: item;
+		@State selected:
+		{
+			fg:
+			Text(indent: 10,4,30,4; colour: 32; font: Medium; justify: left),
+			Align(position: right; indent: 10,0; size: 12,9; content:
+				Path(normalized: true; points: [0,0.5, 0.35,1, 1,0]; width: 2; colour: 24,112,180));
+		};
+	};
+
+	folder:
+	{
+		inherit: item;
+		fg:
+		Text(indent: 10,4,30,4; colour: 32; font: Medium; justify: left),
+		Align(position: right; indent: 12,0; size: 5,9; content:
+			Path(normalized: true; points: [0,0, 1,0.5, 0,1]; width: 1.5; colour: 64));
+	};
+
+	separator: { size: 0,9; bg: Fill(indent: 8,4; colour: 218); };
+
+	section:
+	{
+		size: 0,26;
+		fg: Text(indent: 10,4; font: Medium; justify: left; colour: 104);
 	};
 };

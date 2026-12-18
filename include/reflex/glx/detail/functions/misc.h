@@ -244,7 +244,7 @@ REFLEX_INLINE Reflex::GLX::Rect Reflex::GLX::Detail::ToFloat(const System::iRect
 
 REFLEX_INLINE Reflex::Float Reflex::GLX::Detail::SnapToPixels(Float value)
 {
-	return Quantise(value, kPixelSize);
+	return Quantise(value, g_pixel_size);
 }
 
 REFLEX_INLINE Reflex::GLX::Point Reflex::GLX::Detail::SnapToPixels(Point point)

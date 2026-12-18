@@ -1,6 +1,6 @@
 #pragma once
 
-#include "types.h"
+#include "byte_stream.h"
 
 
 
@@ -21,11 +21,11 @@ namespace Reflex::System
 //
 //FileHandle
 
-class Reflex::System::FileHandle : public Object
+class Reflex::System::FileHandle : public ByteStream
 {
 public:
 
-	REFLEX_OBJECT(System::FileHandle, Object);
+	REFLEX_OBJECT(System::FileHandle, ByteStream);
 
 	static FileHandle & null;
 
@@ -82,9 +82,9 @@ public:
 	virtual UInt64 GetPosition() const = 0;
 
 
-	virtual UInt32 Read(void * ptr, UInt32 max_size) = 0;
+	using ByteStream::Read;
 
-	virtual UInt32 Write(const void * ptr, UInt size) = 0;
+	using ByteStream::Write;
 
 
 	virtual bool Truncate() = 0;

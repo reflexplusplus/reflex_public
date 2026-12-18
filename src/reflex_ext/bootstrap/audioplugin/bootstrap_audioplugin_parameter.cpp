@@ -148,11 +148,15 @@ Reflex::Bootstrap::ParameterDefinition & Reflex::Bootstrap::ParameterDefinition:
 
 Reflex::Unretained <Reflex::Bootstrap::ParameterDefinition> Reflex::Bootstrap::DefineContinuousParameter(WString && name, Float32 min, Float32 max, Float32 step, Float32 initial, UInt8 group_flags, FunctionPointer<WString(Value32)> to_string)
 {
+	REFLEX_ASSERT(min < max);
+
 	return New<ContinuousParameterDefinition>(std::move(name), min, max, step, initial, group_flags, to_string);
 }
 
 Reflex::Unretained <Reflex::Bootstrap::ParameterDefinition> Reflex::Bootstrap::DefineDiscreteParameter(WString && name, Int32 min, Int32 max, Int32 initial, UInt8 group_flags)
 {
+	REFLEX_ASSERT(min < max);
+
 	return New<DiscreteParameterDefinition>(std::move(name), min, max, initial, group_flags);
 }
 

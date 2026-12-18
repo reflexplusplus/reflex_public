@@ -113,7 +113,7 @@ REFLEX_END
 
 REFLEX_INLINE Reflex::ConstAlreadyRetained <Reflex::GLX::Style> Reflex::GLX::Style::operator[](Key32 key) const
 {
-	auto child = QuerySubStyle(key, &Reflex::Detail::GetNullInstance<Style>());
+	auto child = QuerySubStyle(key, &Style::null);
 
 	REFLEX_DEBUG_WARN(output, GLX::style_not_found, IsNull(*this) || IsValid(*child), "GLX::Style::operator[] '", GetKey(key), kSingleQuote, " not found");
 

@@ -19,9 +19,6 @@ struct AppImpl : public App
 	}
 
 
-
-	//interface implementation
-
 	void AddNote() override
 	{
 		m_notes.Push();
@@ -70,14 +67,16 @@ struct AppImpl : public App
 	}
 
 
-
-	//Data::iSerializable callbacks
-
 	void OnReset(Key32 context) override
 	{
 		m_notes.Clear();
 
-		m_notes.Push();
+		m_notes.Push() = Data::EncodeUTF8
+		(
+			L"Saturday at the market\n\n"
+			L"Pick up bread and fresh herbs before lunch.\n\n"
+			L"- Sourdough\n- Basil and mint\n- Lemons"
+		);
 	}
 
 	void OnRestore(Data::Archive::View & stream, Key32 context) override
@@ -99,11 +98,7 @@ struct AppImpl : public App
 	}
 
 
-
-	//data
-
 	Array <Data::Archive> m_notes;
-
 };
 
 } }	//end internal namesapce

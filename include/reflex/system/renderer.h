@@ -29,12 +29,15 @@ public:
 
 	static Renderer & null;
 
-	REFLEX_DECLARE_KEY32(HD);	//HD, bool
-	REFLEX_DECLARE_KEY32(TX);	//render to texture, bool
-
 
 
 	//types
+
+	enum Options : UInt8
+	{
+		kOptionRenderToTexture = 1,
+		kOptionHighDensity = 2
+	};
 
 	enum PrimitiveType : UInt8
 	{
@@ -68,9 +71,7 @@ public:
 
 	class Graphic;
 
-	using Config = Map <Key32,UInt32>;
-
-	using EngineCtr = FunctionPointer <Unretained <Renderer>(const Config & config)>;
+	using EngineCtr = FunctionPointer <Unretained <Renderer>(UInt8 options)>;
 
 
 
@@ -86,7 +87,7 @@ public:
 
 	virtual bool Status() const = 0;
 
-	virtual Config GetConfig() const = 0;
+	virtual UInt8 GetOptions() const = 0;
 
 	virtual bool SupportsImageFormat(ImageFormat format) const = 0;
 

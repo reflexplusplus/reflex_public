@@ -1,13 +1,16 @@
-import { createImports } from "./worker-imports.js?r6-dev";
-import { createGLImports } from "./gl.js?r6-dev";
+import { createImports, loadApplicationImports } from "./worker-imports.js?r7-dev";
+import { createGLImports } from "./gl.js?r7-dev";
 
 let instance;
 let started = false;
 let stopped = false;
 let assertionMessage;
 let pendingWindow;
-let pendingFit;
+let pendingWindowSize;
 let pendingChanges = false;
+let screenSize;
+let notifiedScreenSize;
+let displayChangeAt = 0;
 
 function requireFunction(exports, name) {
     if (typeof exports[name] !== "function") throw new Error(`Missing Wasm export: ${name}`);
@@ -30,19 +33,6 @@ self.onmessage = async ({ data }) => {
             // Apply the latest selection alongside its redraw, not between frames.
             pendingWindow = data.id;
             pendingChanges = true;
-            return;
-        }
-        if (data.type === "benchmark-threads") {
-            const count = data.count;
-            if (!Number.isSafeInteger(count) || count < 1 || count > 100) throw new Error("Thread benchmark count must be 1..100");
-            const pointer = requireFunction(instance.exports, "malloc")(count * 3 * 8);
-            if (!pointer) throw new Error("Thread benchmark allocation failed");
-            try {
-                const result = requireFunction(instance.exports, "reflexBenchmarkThreads")(pointer, count);
-                if (result) throw new Error(`Thread benchmark failed: ${result}`);
-                const samples = Array.from(new Float64Array(self.reflexMemory.buffer, pointer, count * 3));
-                self.postMessage({ type: "threads-benchmarked", samples });
-            } finally { instance.exports.free(pointer); }
             return;
         }
         if (data.type === "midi-input") {
@@ -74,19 +64,25 @@ self.onmessage = async ({ data }) => {
             self.postMessage({ type: "audio-configured", pointer });
             return;
         }
-        if (data.type === "verify") {
-            const result = requireFunction(instance.exports, "reflexVerifySystem")(Number(self.location.port) || 80);
-            self.postMessage({ type: "verified", result });
-            return;
-        }
-        if (data.type === "fit") {
+        if (data.type === "window-size") {
             // Resize bursts must not queue expensive redraws for obsolete sizes.
-            pendingFit = data;
+            pendingWindowSize = data;
             pendingChanges = true;
             return;
         }
-        if (data.type === "density") {
-            requireFunction(instance.exports, "reflexSetPixelDensity")(data.density);
+        if (data.type === "screen-size") {
+            screenSize = data.screenSize;
+            const { width, height, density } = screenSize;
+            requireFunction(instance.exports, "reflexSetScreenSize")(width, height);
+            if (density !== notifiedScreenSize.density) {
+                // Density changes already notify GLX with the new screen dimensions.
+                requireFunction(instance.exports, "reflexSetPixelDensity")(density);
+                notifiedScreenSize = screenSize;
+                displayChangeAt = 0;
+            } else {
+                const changed = width !== notifiedScreenSize.width || height !== notifiedScreenSize.height;
+                displayChangeAt = changed ? performance.now() + 250 : 0;
+            }
             return;
         }
         if (data.type === "input") {
@@ -116,10 +112,10 @@ self.onmessage = async ({ data }) => {
         };
         let inFrame = false;
         let pendingSize;
-        imports.reflex_host.resizeCanvas = (width, height, density) => {
+        imports.reflex_host.resizeCanvas = (width, height, density, minWidth, minHeight, windowId) => {
             if (data.canvas.width !== width * density) data.canvas.width = width * density;
             if (data.canvas.height !== height * density) data.canvas.height = height * density;
-            const size = { type: "size", width, height };
+            const size = { type: "size", width, height, minWidth, minHeight, windowId };
             if (inFrame) pendingSize = size;
             else self.postMessage(size);
         };
@@ -127,6 +123,7 @@ self.onmessage = async ({ data }) => {
             const title = new TextDecoder().decode(new Uint8Array(data.memory.buffer, p, n).slice());
             self.postMessage({ type: "window", id, title, alive: Boolean(flags & 1), selected: Boolean(flags & 2) });
         };
+        const onInstance = await loadApplicationImports(imports, data, "application");
         instance = await WebAssembly.instantiate(data.module, imports);
         if (stopped) return;
         const exports = instance.exports;
@@ -138,7 +135,9 @@ self.onmessage = async ({ data }) => {
         // Retain the canvas for the forthcoming browser Renderer backend.
         self.reflexCanvas = data.canvas;
         self.reflexMemory = data.memory;
-        requireFunction(exports, "reflexSetPixelDensity")(data.density);
+        screenSize = notifiedScreenSize = data.screenSize;
+        requireFunction(exports, "reflexSetScreenSize")(screenSize.width, screenSize.height);
+        requireFunction(exports, "reflexSetPixelDensity")(screenSize.density);
         const encoder = new TextEncoder();
         const argumentsUTF8 = data.commandLine.map(argument => encoder.encode(argument));
         const tableSize = argumentsUTF8.length * 8;
@@ -175,11 +174,17 @@ self.onmessage = async ({ data }) => {
                         pendingWindow = undefined;
                         requireFunction(exports, "reflexSelectWindow")(id);
                     }
-                    if (pendingFit) {
-                        const { fit, width, height } = pendingFit;
-                        pendingFit = undefined;
-                        requireFunction(exports, "reflexFitViewport")(fit ? 1 : 0, width, height);
+                    if (pendingWindowSize) {
+                        const { width, height } = pendingWindowSize;
+                        pendingWindowSize = undefined;
+                        requireFunction(exports, "reflexSetWindowSize")(width, height);
                     }
+                }
+                // A display notification reopens the editor on the next clock tick.
+                if (displayChangeAt && performance.now() >= displayChangeAt) {
+                    displayChangeAt = 0;
+                    notifiedScreenSize = screenSize;
+                    requireFunction(exports, "reflexNotifyDisplayChange")();
                 }
                 clock();
                 // Publish only the final dimensions after the new window has drawn.
@@ -196,6 +201,7 @@ self.onmessage = async ({ data }) => {
             }
         };
         requestAnimationFrame(frame);
+        await onInstance?.(instance);
         self.postMessage({ type: "ready" });
     } catch (error) {
         stopped = true;

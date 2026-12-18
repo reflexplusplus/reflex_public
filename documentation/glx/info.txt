@@ -315,11 +315,31 @@
 {
 	Group: true;
 
+	@WString Description: "#p Use Text to draw captions, values and paragraphs. Use TextEdit on the content child of an active input field to show the caret and selection. Scrolling is provided by the enclosing viewport.";
+
 	Path: ["Text"];
 };
 
 32:
 {
+	@WString Description: "#p The TextEdit layer draws the current value, selection and caret during editing. The C++ GLX::TextArea widget supplies a viewport and a content child that handles input. A layer alone does not make an object editable.
+
+#p Put the idle Text layer and active TextEdit layer on content. Keep the font, indent and justification consistent so the text stays in place on focus.
+
+<code>
+#p content:
+#p {
+#p     fg: Text(font: Regular; indent: 8,2; justify: left; colour: 32); //uses default binding value: &value
+#p     @State active:
+#p     {
+#p         fg: TextEdit(font: Regular; indent: 8,2; justify: left; colour: 32; //uses default binding value: &value
+#p                      selection_colour: 24,94,137; selected_text_colour: 255);
+#p     };
+#p };
+</code>
+
+#p For a placeholder, use a dim Text layer when the field is empty. To keep it visible while editing, draw the hint behind the active TextEdit layer and nest @State used inside active to show only the editor once the field has a value. See the C++ GLX::TextArea entry for the complete style.";
+
 	Path: ["TextEdit"];
 
 	Module: ["Text"];
@@ -399,7 +419,13 @@
 {
 	@WString 3860471657: "<warn>
 #p Experimental
-</warn>";
+</warn>
+#p Draws a zoom-dependent grid along the X or Y axis of a viewport. Supply font and label to format tick values with SetViewPortGridStringifier.
+#p X ticks anchor at the bottom edge and Y ticks at the right edge. text_offset uses logical pixels. Positive offsets move inwards from that edge and right or down along the ruler.
+#p text_align places one of the nine standard alignment points of the text at the offset tick. Use center to centre labels on ticks or right to align the right edge and vertical centre. Omit text_align for left-aligned baseline positioning.
+<code>
+#p ViewPortGrid(axis: y; unit: 0.25; minpx: 64; font: Scale; label: &labels; text_align: right; text_offset: 6,0)
+</code>";
 
 	Path: ["ViewPortGrid"];
 
@@ -503,6 +529,30 @@
 
 47:
 {
+	@WString Description: "#p Render draws the layers in content into an intermediate surface and composites the result as a single layer. Use it to smooth a curve or icon independently of the surrounding text and other layers.
+
+<code>
+#p bg: Render(density: 4; content: ColourCanvas());
+#p fg: Text(font: Regular; justify: top_left; colour: 48);
+</code>
+
+#h1 Properties
+
+#p content holds the layer or layers to draw together. Other layers on the object and its children draw outside this surface.
+#p density requests a pixel density for the surface. Use a number such as 2, 4 or 8. GLX rounds up to a power of two, with the display density as the minimum and 8 as the maximum. Omitting density uses the display density.
+#p pad adds space around the surface for drawing that extends beyond the layer bounds. It leaves the content's layout size unchanged.
+
+<code>
+#p bg: Render(density: 4; pad: 8; content:
+#p 	Shadow(blur: 8; colour: 0,64; corner: 4),
+#p 	Fill(colour: 255; corner: 6));
+</code>
+
+#h1 Rendering a whole object
+
+#p To oversample an object and its children together, set render: x4 on the object and use render_pad for extra space. A Render wrapper at the same density would add a second surface without improving edge quality.
+";
+
 	Path: ["Render"];
 
 	Module: ["FX"];
@@ -551,5 +601,33 @@
 	Path: ["ImageMask"];
 
 	Module: ["Image"];
+};
+
+52:
+{
+	@WString Description: "#p Draws a string on any styled object. Use a literal for fixed wording or bind value to a text property for dynamic content.
+
+<code>
+#p fg: Text(font: Regular; value: $qVolume$q; justify: left; colour: 48),
+#p     Text(font: Regular; justify: right; colour: 48); //uses default binding value: &value
+</code>
+
+#p GLX::SetText(object, value) updates the value on the right. The caption on the left stays fixed. A custom binding such as &title reads the property with the matching id on the same object.
+
+#h1 Wrapping and line breaks
+
+#p Use overflow: wrap to fit a paragraph to the available width. With a constrained width, autofit: y lets the text contribute its wrapped height to layout.
+
+<code>
+#p fg: Text(font: Regular; justify: top_left; overflow: wrap; autofit: y; line_height: 1.4); //uses default binding value: &value
+</code>
+
+#p Explicit line breaks come from the data. Supply them with GLX::SetMultiLineText. The layer can wrap each logical line independently. Resizing changes only the visual rows.
+#p Text draws content without editing or selection. For scrollable display, style the content of a ScrollArea. For input, use the TextEdit layer while editing.
+";
+
+	Path: ["Text"];
+
+	Module: ["Text"];
 };
 

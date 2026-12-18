@@ -2,7 +2,7 @@ include: "common.glx";
 
 @Font Medium:
 {
-	path: "fonts/OpenSans/static/OpenSans/OpenSans-Regular.ttf";
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
 	size: 12;
 };
 
@@ -23,9 +23,24 @@ Option:
 {
 	size: 96,24;
 	margin: 2,0;
-	bg: Fill(colour: 228; corner: 4), Text(font: Medium; value: &value; colour: 48; justify: center);
-	@State hover: { bg: Fill(colour: 216; corner: 4), Text(font: Medium; value: &value; colour: 32; justify: center); };
-	@State selected: { bg: Fill(colour: 42,142,214; corner: 4), Text(font: Medium; value: &value; colour: 255; justify: center); };
+
+	bg: 
+	Fill(colour: 228; corner: 4),
+	Text(font: Medium; colour: 48; justify: center);
+
+	@State hover: 
+	{ 
+		bg: 
+		Fill(colour: 216; corner: 4),
+		Text(font: Medium; colour: 32; justify: center);
+	};
+	
+	@State selected: 
+	{
+		bg: 
+		Fill(colour: 42,142,214; corner: 4),
+		Text(font: Medium; colour: 255; justify: center);
+	};
 };
 
 Field:
@@ -39,9 +54,11 @@ Field:
 	Fill(colour: 237; corner: 4), 
 	Inline
 	(
+		flex: true;
+		indent: 12,0;
 		content:
-		Align(size: 96,32; content: Text(font: Medium; value: &label; colour: 64; justify: center)),
-		Align(size: 86,32; content: Text(font: Medium; colour: 32; justify: center))
+		Text(font: Medium; value: &label; colour: 64; justify: left),
+		Text(font: Medium; colour: 32; justify: right)
 	),
 	Border(colour: 190; corner: 4);
 
@@ -51,9 +68,11 @@ Field:
 		Fill(colour: 255; corner: 4),
 		Inline
 		(
+			flex: true;
+			indent: 12,0;
 			content:
-			Align(size: 96,32; content: Text(font: Medium; value: &label; colour: 64; justify: center)),
-			Align(size: 86,32; content: TextEdit(font: Medium; colour: 32; justify: center))
+			Text(font: Medium; value: &label; colour: 64; justify: left),
+			TextEdit(font: Medium; colour: 32; justify: right)
 		),
 		Border(colour: 42,142,214; corner: 4);
 	};
@@ -62,6 +81,7 @@ Field:
 Track:
 {
 	padding: 16;
+	
 	bg:
 	Fill(colour: 250; corner: 4),
 	Border(colour: 225; corner: 4);
@@ -70,7 +90,7 @@ Track:
 Status:
 {
 	bg: 
-	Text(indent: 0,8; font: Medium; value: &value; colour: 64; justify: center);
+	Text(indent: 0,8; font: Medium; colour: 64; justify: center);
 };
 
 Range:

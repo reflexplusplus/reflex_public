@@ -35,6 +35,20 @@ namespace Reflex::GLX
 	const Pair <Size> & GetBounds(const Object & object, Key32 id);
 
 
+	void UnsetMargin(Object & object, Key32 id);
+
+	void SetMargin(Object & object, Key32 id, const Margin & value);
+
+	const Margin & GetMargin(const Object & object, Key32 id);
+
+
+	void UnsetPadding(Object & object, Key32 id);
+
+	void SetPadding(Object & object, Key32 id, const Margin & value);
+
+	const Margin & GetPadding(const Object & object, Key32 id);
+
+
 	[[deprecated]] void UnsetMagnification(Object & object, Key32 id);
 
 	[[deprecated]] void SetMagnification(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render = Detail::ComputedStyle::kRenderAuto);
@@ -52,6 +66,8 @@ namespace Reflex::GLX
 REFLEX_NS(Reflex::GLX::Detail)
 REFLEX_DECLARE_KEY32(clip);
 REFLEX_DECLARE_KEY32(bounds);
+REFLEX_DECLARE_KEY32(margin);
+REFLEX_DECLARE_KEY32(padding);
 REFLEX_DECLARE_KEY32(magnification);
 REFLEX_END
 
@@ -114,6 +130,36 @@ REFLEX_INLINE void Reflex::GLX::SetBounds(Object & object, Key32 id, const Size 
 REFLEX_INLINE const Reflex::Pair <Reflex::GLX::Size> & Reflex::GLX::GetBounds(const Object & object, Key32 id)
 {
 	return object.GetMod(Reflex::Detail::MergeHashes(id.value, Detail::kbounds))->GetMinMax();
+}
+
+REFLEX_INLINE void Reflex::GLX::UnsetMargin(Object & object, Key32 id)
+{
+	object.UnsetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmargin));
+}
+
+REFLEX_INLINE void Reflex::GLX::SetMargin(Object & object, Key32 id, const Margin & value)
+{
+	object.SetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmargin), Detail::ComputedStyle::Create(value, false));
+}
+
+REFLEX_INLINE const Reflex::GLX::Margin & Reflex::GLX::GetMargin(const Object & object, Key32 id)
+{
+	return object.GetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmargin))->GetMargin();
+}
+
+REFLEX_INLINE void Reflex::GLX::UnsetPadding(Object & object, Key32 id)
+{
+	object.UnsetMod(Reflex::Detail::MergeHashes(id.value, Detail::kpadding));
+}
+
+REFLEX_INLINE void Reflex::GLX::SetPadding(Object & object, Key32 id, const Margin & value)
+{
+	object.SetMod(Reflex::Detail::MergeHashes(id.value, Detail::kpadding), Detail::ComputedStyle::Create(value, true));
+}
+
+REFLEX_INLINE const Reflex::GLX::Margin & Reflex::GLX::GetPadding(const Object & object, Key32 id)
+{
+	return object.GetMod(Reflex::Detail::MergeHashes(id.value, Detail::kpadding))->GetPadding();
 }
 
 REFLEX_INLINE void Reflex::GLX::UnsetMagnification(Object & object, Key32 id)

@@ -50,7 +50,7 @@ AbstractLogarithmicTransition::AbstractLogarithmicTransition(Float from, Float t
 {
 	auto range = Abs(m_to - m_from);
 
-	auto epsilon = Clip(range * 0.001f, 0.00001f, Detail::kPixelSize);
+	auto epsilon = Clip(range * 0.001f, 0.00001f, Detail::g_pixel_size);
 
 	m_epsilon = epsilon / range;
 }

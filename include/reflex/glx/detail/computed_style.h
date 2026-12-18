@@ -76,6 +76,8 @@ public:
 
 	[[nodiscard]] static Unretained <ComputedStyle> Create(Size min, Size max); 	//for SetBounds
 
+	[[nodiscard]] static Unretained <ComputedStyle> Create(const Margin & value, bool padding);	//for SetMargin & SetPadding
+
 	[[nodiscard]] static Unretained <ComputedStyle> Create(bool clipx, bool clipy); 	//for SetClip
 
 	[[nodiscard]] static Unretained <ComputedStyle> Create(Float scale, Float opacity, Render render); 	//for SetOpacity & SetMagnification

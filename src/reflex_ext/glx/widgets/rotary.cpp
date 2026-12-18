@@ -120,7 +120,7 @@ Reflex::GLX::RotarySlider::RotarySlider()
 	Data::PropertySet::OnSetProperty(MakeAddress<Data::Float32Property>(kvalue), m_value);
 
 
-	if (kIsMobile) IgnoreGestures(*this);	//allow grab capture inside gesture area
+	if (IsMobile()) IgnoreGestures(*this);	//allow grab capture inside gesture area
 
 	SetFlow(*this, kFlowY | kFlowInvert);
 

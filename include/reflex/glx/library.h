@@ -11,28 +11,34 @@
 namespace Reflex::GLX
 {
 
-	REFLEX_DECLARE_KEY32(EmulateMobile);
+	REFLEX_DECLARE_KEY32(engine);
+	REFLEX_DECLARE_KEY32(render_to_texture);
+	REFLEX_DECLARE_KEY32(high_density);
+	REFLEX_DECLARE_KEY32(incremental_mouse);
+	REFLEX_DECLARE_KEY32(emulate_mobile);
+	REFLEX_DECLARE_KEY32(animations);
 
-	REFLEX_DECLARE_KEY32(Animations);
 
-
-	Reference <Reflex::Object> Start(File::ResourcePool & resourcepool, const System::Renderer::Config & config = {});
+	Reference <Reflex::Object> Start(File::ResourcePool & resourcepool, const Data::PropertySet & config = Data::PropertySet::null);
 
 	void Restart();
 
 
-	Key32 RegisterKey(CString::View key);	//for debug only
+	bool IsMobile();
 
-	ConstAlreadyRetained <Data::KeyMap> GetKeyMap();	//for debug only
+	bool IsDarkTheme();		//cached from System
 
-	CString::View GetKey(Key32 id);	//for debug only
+	Float GetFontScale();	//cached from System
+
+
+	Key32 RegisterKey(CString::View key);				//debug only
+
+	ConstAlreadyRetained <Data::KeyMap> GetKeyMap();	//debug only
+
+	CString::View GetKey(Key32 id);						//debug only
 
 
 	extern Reflex::Detail::Module module;	//no dependencies, initalised by Start, use as parent of UI nulls
-
-	extern const bool & kIsMobile;
-
-	extern const Pair <bool,Float> & kSystemTheme;	//cached from System
 
 }
 
@@ -41,6 +47,18 @@ namespace Reflex::GLX
 
 //
 //impl
+
+REFLEX_NS(Reflex::GLX::Detail)
+
+extern bool g_is_mobile;	//set by framework, do not modify
+extern bool g_dark_theme;	//set by framework, do not modify
+extern Float g_font_scale;	//set by framework, do not modify
+
+REFLEX_END
+
+inline bool Reflex::GLX::IsMobile() { return Detail::g_is_mobile; }
+inline bool Reflex::GLX::IsDarkTheme() { return Detail::g_dark_theme; }
+inline Reflex::Float Reflex::GLX::GetFontScale() { return Detail::g_font_scale; }
 
 #if !REFLEX_DEBUG
 inline Reflex::Key32 Reflex::GLX::RegisterKey(CString::View key) { return key; }

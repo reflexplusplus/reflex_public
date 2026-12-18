@@ -342,56 +342,18 @@ private:
 
 REFLEX_NS(Reflex)
 
-template <class TYPE> REFLEX_INLINE TYPE & Deref(TYPE ** type);	//no longer used, checming for use
+template <class TYPE> TYPE & Deref(TYPE ** type) = delete;	//no longer used, checming for use
 
 REFLEX_END
 
 REFLEX_NS(Reflex::Detail)
 
-template <class COMPARE, class TYPE, class VALUE> REFLEX_INLINE TYPE * SearchSortedGTE_Ptr(const ArrayRegion <TYPE> & values, VALUE && value, TYPE * empty_fallback)
+template <class COMPARE, class PTR, class VALUE> REFLEX_INLINE Int32 SearchSortedGTE(const PTR & first, UInt size, VALUE && value, Int32 empty_fallback)
 {
-	if (values)
-	{
-		auto left = values.data;
+	if (!size) return empty_fallback;
 
-		auto right = left + values.size - 1;
-
-		auto result = left - 1;
-
-		while (left <= right)
-		{
-			auto mid = left + (right - left) / 2;
-
-			if (COMPARE::lt(*mid, std::forward<VALUE>(value)))
-			{
-				left = mid + 1;
-			}
-			else
-			{
-				result = mid;
-
-				right = mid - 1;
-			}
-		}
-
-		return result;
-	}
-	else
-	{
-		return empty_fallback;
-	}
-}
-
-template <class COMPARE, class ITEM, class VALUE> REFLEX_INLINE Int32 SearchSortedGTE(const ArrayView <ITEM> & values, VALUE && value, Int32 empty_fallback = -1)
-{
-	return Int32(SearchSortedGTE_Ptr<COMPARE>(values, std::forward<VALUE>(value), values.data + empty_fallback) - values.data);
-}
-
-template <class COMPARE, class ITEM, class VALUE> REFLEX_INLINE Int32 SearchSortedLT(const ArrayView <ITEM> & values, VALUE && value)
-{
 	Int32 left = 0;
-
-	Int32 right = values.size - 1;
+	Int32 right = size - 1;
 
 	Int32 result = -1;
 
@@ -399,7 +361,43 @@ template <class COMPARE, class ITEM, class VALUE> REFLEX_INLINE Int32 SearchSort
 	{
 		Int32 mid = left + (right - left) / 2;
 
-		if (COMPARE::lt(values[mid], std::forward<VALUE>(value)))
+		if (COMPARE::lt(*(first + mid), std::forward<VALUE>(value)))
+		{
+			left = mid + 1;
+		}
+		else
+		{
+			result = mid;
+
+			right = mid - 1;
+		}
+	}
+
+	return result;
+}
+
+template <class COMPARE, bool INCLUSIVE = false, class PTR, class VALUE> REFLEX_INLINE Int32 SearchSortedLT(const PTR & first, UInt size, VALUE && value)
+{
+	Int32 left = 0;
+	Int32 right = size - 1;
+
+	Int32 result = -1;
+
+	while (left <= right)
+	{
+		Int32 mid = left + (right - left) / 2;
+
+		bool advance;
+		if constexpr (INCLUSIVE)
+		{
+			advance = !COMPARE::lt(std::forward<VALUE>(value), *(first + mid));
+		}
+		else
+		{
+			advance = COMPARE::lt(*(first + mid), std::forward<VALUE>(value));
+		}
+
+		if (advance)
 		{
 			result = mid;
 
@@ -412,6 +410,16 @@ template <class COMPARE, class ITEM, class VALUE> REFLEX_INLINE Int32 SearchSort
 	}
 
 	return result;
+}
+
+template <class COMPARE, class ITEM, class VALUE> REFLEX_INLINE Int32 SearchSortedGTE(const ArrayView <ITEM> & values, VALUE && value, Int32 empty_fallback = -1)
+{
+	return SearchSortedGTE<COMPARE>(values.data, values.size, std::forward<VALUE>(value), empty_fallback);
+}
+
+template <class COMPARE, bool INCLUSIVE = false, class ITEM, class VALUE> REFLEX_INLINE Int32 SearchSortedLT(const ArrayView <ITEM> & values, VALUE && value)
+{
+	return SearchSortedLT<COMPARE, INCLUSIVE>(values.data, values.size, std::forward<VALUE>(value));
 }
 
 REFLEX_END

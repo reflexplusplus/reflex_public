@@ -143,7 +143,7 @@ Reflex::Async::Worker::Result Reflex::Async::Detail::Fetch(Worker::Context & ctx
 	auto url_parts = Data::SplitUrl(url);
 
 	const bool simulate_response = network_simulation < kNetworkSimulation384k;
-	const UInt32 byte_rate = network_simulation == kNetworkSimulationNone || simulate_response ? 0 : network_simulation;
+	const UInt32 byte_rate = network_simulation == kNetworkSimulationNone || simulate_response ? 0 : UInt32(network_simulation);
 
 	Retained <Http> connection = Http::null;
 	if (!simulate_response && !ctx.Cancelled()) connection = callbacks.Connect(Data::IsHttps(url_parts.scheme), url_parts.domain, url_parts.port);

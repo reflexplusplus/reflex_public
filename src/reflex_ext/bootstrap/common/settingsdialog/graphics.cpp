@@ -6,12 +6,6 @@
 //
 //impl
 
-REFLEX_NS(Reflex::System::Common)
-
-extern UInt GetValue(const Renderer::Config & config, Key32 key, UInt32 fallback);
-
-REFLEX_END
-
 REFLEX_BEGIN_INTERNAL(Reflex::Bootstrap)
 
 struct GraphicsSettings : public GLX::Object
@@ -26,9 +20,9 @@ struct GraphicsSettings : public GLX::Object
 
 	void ToggleOption(Key32 option);
 
-	static void SetGraphicsConfig(const System::Renderer::Config & config, bool restart = true)
+	static void SetGraphicsConfig(const Data::PropertySet & config, bool restart = true)
 	{
-		global->prefs->SetProperty(Detail::kViewGraphicsConfig, REFLEX_CREATE(Data::MapOfKey32Property<UInt>, config));
+		Data::SetPropertySet(global->prefs, Detail::kViewGraphicsConfig, New<Data::PropertySet>(config));
 
 		if (restart) GLX::Restart();
 	}
@@ -81,18 +75,16 @@ GraphicsSettings::GraphicsSettings(const GLX::Style & styles, bool resizeable)
 	m_system.SetStyle(section_style);
 
 
-	m_optionids.Push({ GLX::kEmulateMobile, true, L"Emulate Mobile" });
+	m_optionids.Push({ GLX::kemulate_mobile, true, L"Emulate Mobile" });
 
-	m_optionids.Push({ GLX::Core::kIncrementalMouse, true, L"Relative Mouse" });
+	m_optionids.Push({ GLX::kincremental_mouse, true, L"Relative Mouse" });
 
-	m_optionids.Push({ GLX::kAnimations, true, L"Animated Transitions" });
+	m_optionids.Push({ GLX::kanimations, true, L"Animated Transitions" });
 
 
-	m_optionids.Push({ System::Renderer::kHD, 0, kHdLabels[System::kPlatform] });
+	m_optionids.Push({ GLX::khigh_density, 0, kHdLabels[System::kPlatform] });
 
-	//m_optionids.Push({ System::Renderer::kAA, 0, L"Anti-Aliasing" });
-
-	m_optionids.Push({ System::Renderer::kTX, 0, L"Texture Rendering" });
+	m_optionids.Push({ GLX::krender_to_texture, 0, L"Texture Rendering" });
 
 
 	auto & config = GLX::Core::desktop->GetGraphicsConfig();
@@ -111,7 +103,7 @@ GraphicsSettings::GraphicsSettings(const GLX::Style & styles, bool resizeable)
 
 	for (auto & i : m_optionids)
 	{
-		if (i.b || config.Search(i.a))
+		if (i.b || config.QueryProperty<Data::BoolProperty>(i.a))
 		{
 			auto button = GLX::AddInline(parents[i.b], New<GLX::Form>(i.c));
 
@@ -136,7 +128,7 @@ bool GraphicsSettings::OnEvent(GLX::Object & src, GLX::Event & e)
 			{
 				auto config = GLX::Core::desktop->GetGraphicsConfig();
 
-				config.Set(GLX::Core::kEngine, Key32(i.a).value);
+				Data::SetKey32(config, GLX::kengine, Key32(i.a));
 
 				SetGraphicsConfig(config);
 			});
@@ -170,14 +162,7 @@ void GraphicsSettings::OnUpdate()
 	{
 		auto button = i->body;
 
-		if (auto ptr = config.Search(button->id))
-		{
-			GLX::Select(button, True(*ptr));
-		}
-		else
-		{
-			GLX::Select(button, false);
-		}
+		GLX::Select(button, Data::GetBool(config, button->id));
 	}
 }
 
@@ -185,13 +170,11 @@ void GraphicsSettings::ToggleOption(Key32 id)
 {
 	auto config = GLX::Core::desktop->GetGraphicsConfig();
 
-	auto enabled = True(System::Common::GetValue(config, id, false));
+	bool enabled = !Data::GetBool(config, id);
 
-	enabled = !enabled;
+	Data::SetBool(config, id, enabled);
 
-	config.Set(id, enabled);
-
-	if (id == System::Renderer::kHD && System::kPlatform == System::kPlatformWindows)
+	if (id == GLX::khigh_density && System::kPlatform == System::kPlatformWindows)
 	{
 		GLX::output.Log(L"DPI Awareness will be", enabled ? L"enabled" : L"disabled", L"on next start");
 

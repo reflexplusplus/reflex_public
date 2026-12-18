@@ -74,7 +74,7 @@ Reflex::UInt64 Reflex::DateToUnixTimestamp(UInt year, UInt month, UInt day)
 		if (m == 2 && IsLeapYear(year)) days += 1;
 	}
 
-	return days * kSecondsPerDay;
+	return UInt64(days) * kSecondsPerDay;
 }
 
 Reflex::UInt8 Reflex::UnixTimestampToWeekday(UInt64 timestamp)

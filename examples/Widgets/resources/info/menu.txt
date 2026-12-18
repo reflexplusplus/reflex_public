@@ -1,0 +1,5 @@
+Right-click the background for Reset metronome. Right-click the blue panel to get tempo choices as well.
+
+Click the popup to get all three levels. Open Time signature to choose a meter.
+
+Each menu starts at the control that opened it. The popup and panel each add their own items and return false so the menu-open event continues up to the parent. The outer area adds Reset and returns true to stop propagation.

@@ -12,4 +12,11 @@
 
 	</Notes>
 
+	<Common>
+		<file id="file_dialog.glx" path="../common/resources/file_dialog.glx" public="true" compress="auto"/>
+		<file id="file_dialog.svg" path="../common/resources/file_dialog.svg" public="true" compress="auto"/>
+		<file id="fonts/OpenSans-OFL.txt" path="../common/resources/fonts/OpenSans-OFL.txt" public="true" compress="auto"/>
+		<file id="fonts/OpenSans-Regular.ttf" path="../common/resources/fonts/OpenSans-Regular.ttf" public="true" compress="auto"/>
+	</Common>
+
 </resources>

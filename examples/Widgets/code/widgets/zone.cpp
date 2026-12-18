@@ -10,7 +10,7 @@ namespace Widgets { namespace {
 
 struct Zone : public GLX::Object
 {
-	Zone() 
+	Zone()
 		: m_resize(GLX::ResizeBehaviour::Create())
 	{
 		SetDelegate(GLX::ResizeBehaviour::kClassID, m_resize);
@@ -23,11 +23,16 @@ struct Zone : public GLX::Object
 		if (e.id == GLX::kTransaction)
 		{
 			auto rect = m_resize->GetRect();
-			output.Log("zone stage=", UInt(GLX::GetTransactionStage(e)), " edge=", UInt(GLX::GetIndex(e)), " rect=", rect.origin.x, ",", rect.origin.y, " ", rect.size.w, "x", rect.size.h);
-			if (GLX::GetTransactionStage(e) == GLX::kTransactionStagePerform)
+			auto stage = GLX::GetTransactionStage(e);
+			output.Log("zone stage=", UInt(stage), " edge=", UInt(GLX::GetIndex(e)),
+				" rect=", rect.origin.x, ",", rect.origin.y, " ", rect.size.w, "x", rect.size.h);
+
+			if (stage == GLX::kTransactionStagePerform)
 			{
-				rect.origin.x = Quantise(Max(rect.origin.x, 0.0f), 8.0f); rect.origin.y = Quantise(Max(rect.origin.y, 0.0f), 8.0f);
-				rect.size.w = Max(Quantise(rect.size.w, 8.0f), 24.0f); rect.size.h = Max(Quantise(rect.size.h, 8.0f), 24.0f);
+				rect.origin.x = Quantise(Max(rect.origin.x, 0.0f), 8.0f);
+				rect.origin.y = Quantise(Max(rect.origin.y, 0.0f), 8.0f);
+				rect.size.w = Max(Quantise(rect.size.w, 8.0f), 24.0f);
+				rect.size.h = Max(Quantise(rect.size.h, 8.0f), 24.0f);
 				m_resize->SetRect(rect);
 			}
 			return true;
@@ -35,7 +40,7 @@ struct Zone : public GLX::Object
 		return Object::OnEvent(src, e);
 	}
 
-	const TRef <GLX::ResizeBehaviour> m_resize;
+	const AlreadyRetained <GLX::ResizeBehaviour> m_resize;
 };
 
 } }

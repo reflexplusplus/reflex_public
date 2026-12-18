@@ -1,0 +1,140 @@
+@Font GridText:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 13;
+	render: smooth;
+	antialias: true;
+};
+
+@Font Heading:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 18;
+	render: smooth;
+	antialias: true;
+};
+
+Action:
+{
+	size: 84,32;
+	max: 84,32;
+	bg: Fill(corner: 5; colour: 230,237,244),
+	Text(font: GridText; justify: center; colour: 32,55,78);
+
+	@State hover:
+	{
+		bg: Fill(corner: 5; colour: 209,224,237),
+		Text(font: GridText; justify: center; colour: 18,45,71);
+	};
+
+	@State inactive:
+	{
+		bg: Fill(corner: 5; colour: 238,242,246),
+		Text(font: GridText; justify: center; colour: 148,163,184);
+	};
+};
+
+Primary:
+{
+	inherit: Action;
+	bg: Render(density: 4; content: Fill(corner: 5; colour: 19,108,94)),
+	Text(font: GridText; justify: center; colour: 255);
+
+	@State hover:
+	{
+		bg: Render(density: 4; content: Fill(corner: 5; colour: 14,88,78)),
+		Text(font: GridText; justify: center; colour: 255);
+	};
+};
+
+scrollbar:
+{
+	size: 20;
+	bg_colour: 246,248,250;
+	bg: Bar(range: &range; region: &region; content: Fill(indent: 6; corner: 4; colour: 148,163,184,96));
+};
+
+Overlay: { bg_colour: 16,32,48,112; };
+
+Dialog:
+{
+	Base:
+	{
+		padding: 20;
+	
+		bg: 
+		Shadow(),
+		Render(density: 4; content: Fill(corner: 10; colour: 255));
+
+		Hint:
+		{
+			size: 30;
+			bg: Text(font: GridText; justify: left; overflow: ellipsis; colour: 64,83,101);
+		};
+
+		Form:
+		{
+			body: { clip: true; };
+			y: { inherit: scrollbar; };
+		};
+
+		Editor:
+		{
+			inherit: Form;
+			fg: Border(width: 1; colour: 200,212,225);
+			content:
+			{
+				fg: Text(font: GridText; indent: 10; justify: top_left; colour: 30,41,59; line_space: 5);
+				@State active:
+				{
+					fg: TextEdit(font: GridText; indent: 10; justify: top_left; colour: 30,41,59; line_space: 5; selection_colour: 178,224,215);
+				};
+			};
+		};
+
+		Title:
+		{
+			size: 40;
+			bg: Text(font: Heading; justify: left; colour: 23,47,66);
+		};
+
+		Row: { size: 40; padding: 0,4; };
+
+		Label:
+		{
+			size: 108,32;
+			bg: Text(font: GridText; justify: left; overflow: ellipsis; colour: 64,83,101);
+		};
+
+		Field:
+		{
+			size: 0,32;
+			bg_colour: 255;
+			fg: Border(width: 1; colour: 200,212,225);
+			body: { clip: true; };
+			content:
+			{
+				fg: Text(font: GridText; indent: 8,0; justify: left; colour: 30,41,59);
+				@State active:
+				{
+					fg: TextEdit(font: GridText; indent: 8,0; justify: left; colour: 30,41,59; selection_colour: 178,224,215);
+				};
+			};
+		};
+
+		Message:
+		{
+			size: 36;
+			bg: Text(font: GridText; justify: left; overflow: ellipsis; colour: 105,73,40);
+		};
+
+		Footer: { size: 36; };
+		Cancel: { inherit: Action; };
+		OK: { inherit: Primary; };
+	};
+
+	Add: { inherit: Base; size: 408,352; };
+	Edit: { inherit: Base; size: 408,352; };
+	Filter: { inherit: Base; size: 408,192; };
+	Schema: { inherit: Base; size: 584,448; };
+};

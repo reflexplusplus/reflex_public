@@ -502,7 +502,7 @@ protected:
 		Detail::TextEditor texteditor;
 	};
 
-	GLX::ScrollerOfType <TextEditorWithLineNumbers> m_scroller;
+	GLX::Scrollable <TextEditorWithLineNumbers> m_scroller;
 
 	const AlreadyRetained <Detail::TextEditor> m_texteditor;
 };

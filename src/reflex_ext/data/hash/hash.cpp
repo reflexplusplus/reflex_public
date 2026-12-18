@@ -113,20 +113,6 @@ template <class UINT> REFLEX_INLINE UINT DBJ2a(const Archive::View & bytes, UINT
 	return hash;
 }
 
-template <class UINT> REFLEX_INLINE UINT FNV1a(const Archive::View & bytes, UINT hash)
-{
-	constexpr UINT kPrime = sizeof(UINT) == 4 ? UINT(16777619u) : static_cast<UINT>(1099511628211ull);
-
-	for (auto byte : bytes)
-	{
-		hash ^= UINT(byte);
-
-		hash *= kPrime;
-	}
-
-	return hash;
-}
-
 template <class UINT> REFLEX_INLINE UINT CalculateChecksum(const Archive::View & archive, UINT checksum)
 {
 	checksum += 5381;
@@ -174,16 +160,6 @@ const bool initCRC = []()
 }();
 
 REFLEX_END_INTERNAL
-
-Reflex::UInt32 Reflex::Data::FNV1a32(const Archive::View & bytes, UInt32 hash)
-{
-	return FNV1a<UInt32>(bytes, hash);
-}
-
-Reflex::UInt64 Reflex::Data::FNV1a64(const Archive::View & bytes, UInt64 hash)
-{
-	return FNV1a<UInt64>(bytes, hash);
-}
 
 Reflex::UInt32 Reflex::Data::Checksum32(const Archive::View & data, UInt32 previous)
 {

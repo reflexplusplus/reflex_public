@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+	<symbol id="new" viewBox="0 0 18 18">
+		<path fill="none" stroke="#fff" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" d="M8 16H4Q2.5 16 2.5 14.5V3Q2.5 1.5 4 1.5H10L14.5 6V8 M10 2V6H14 M10 13H16 M13 10V16"/>
+	</symbol>
+	<symbol id="open" viewBox="0 0 18 18">
+		<path fill="none" stroke="#fff" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round" d="M2 15L1.5 4Q1.5 2.5 3 2.5H7L9 5H14Q15.5 5 15.5 6.5V7.5 M2 15H14.5L16.75 7.5H4Z"/>
+	</symbol>
+	<symbol id="save" viewBox="0 0 18 18">
+		<path fill="none" stroke="#fff" stroke-width="1.25" stroke-linejoin="round" d="M3.5 2H12.5L16 5.5V14.5Q16 16 14.5 16H3.5Q2 16 2 14.5V3.5Q2 2 3.5 2Z M5.5 2V7H11.5V2 M5 16V10H13V16"/>
+	</symbol>
+	<symbol id="note" viewBox="0 0 18 18">
+		<path fill="none" stroke="#fff" stroke-width="1.25" stroke-linejoin="round" d="M4.5 2H10.5L15 6.5V14.5Q15 16 13.5 16H4.5Q3 16 3 14.5V3.5Q3 2 4.5 2Z M10 2V7H15"/>
+	</symbol>
+</svg>

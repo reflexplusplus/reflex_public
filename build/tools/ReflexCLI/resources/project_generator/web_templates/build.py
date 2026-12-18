@@ -130,16 +130,16 @@ def actions(items):
 
 
 def package_runtime(runtime, destination):
-    # The pthread entry has exactly one import, of the dependency-free worker helpers.
+    # Bundle the pthread entry with its only static dependency.
     destination.mkdir(exist_ok=True)
     imports = (runtime / "worker-imports.js").read_text(encoding="utf-8")
     header, _, entry = (runtime / "thread-worker.js").read_text(encoding="utf-8").partition("\n")
-    expected = r'import \{ createImports \} from "\./worker-imports\.js\?r[0-9]+(?:-dev)?";'
+    expected = r'import \{ createImports, loadApplicationImports \} from "\./worker-imports\.js\?r[0-9]+(?:-dev)?";'
     if not re.fullmatch(expected, header):
         raise RuntimeError("thread-worker.js must begin with its worker-imports.js import")
-    dependency = re.compile(r"(?m)^\s*(?:import\b|export\s*[{*])|\bimport\s*[.(]")
+    dependency = re.compile(r"(?m)^\s*(?:import\b(?!\s*\()|export\s*[{*])")
     if dependency.search(imports) or dependency.search(entry):
-        raise RuntimeError("The packaged pthread worker must be a self-contained module")
+        raise RuntimeError("The packaged pthread worker must have no other static dependencies")
     for source in runtime.glob("*.js"):
         if source.name != "thread-worker.js":
             shutil.copy2(source, destination / source.name)

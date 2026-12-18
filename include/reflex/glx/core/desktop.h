@@ -10,9 +10,6 @@
 
 REFLEX_NS(Reflex::GLX::Core)
 
-REFLEX_DECLARE_KEY32(Engine);				//System::Renderer::Config option
-REFLEX_DECLARE_KEY32(IncrementalMouse);		//System::Renderer::Config option
-
 class Desktop;
 
 extern const AlreadyRetained <Core::Desktop> desktop;
@@ -45,7 +42,7 @@ public:
 
 	//info
 	
-	virtual const System::Renderer::Config & GetGraphicsConfig() = 0;
+	virtual const Data::PropertySet & GetGraphicsConfig() = 0;
 
 
 

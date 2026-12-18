@@ -210,11 +210,11 @@ struct MobileWindowClient : public WindowClient
 	{
 		auto style = Make<GLX::Style>(kNullKey);
 
-		GLX::SetMargin(style, K32("padding"), padding);
+		GLX::SetMarginProperty(style, K32("padding"), padding);
 
 		container.SetMod(K32("client_inset"), GLX::Detail::ComputedStyle::Create(style));
 
-		GLX::SetMargin(content, K32("client_inset"), padding);
+		GLX::SetMarginProperty(content, K32("client_inset"), padding);
 	}
 
 	MobileWindowClient(GLX::Object & view)
@@ -401,13 +401,11 @@ private:
 				GLX::AddMenuOption(menu, ToWString(device.name), idx++ == current_idx);
 			}
 
-			GLX::BindMenuSelect(menu, [this](UInt index)
+			GLX::BindMenuSelect(menu, [](UInt index)
 			{
 				Data::SetUInt32(global->prefs, kMobileDevice, index);
 
-				SelectDevice(kDevices[index], IsLandscape());
-
-				RefreshView();
+				GLX::Restart();
 			});
 
 			return true;
@@ -430,13 +428,9 @@ private:
 			}
 			else if (src == m_landscape)
 			{
-				auto landscape = !IsLandscape();
+				Data::SetBool(global->prefs, kLandscape, !IsLandscape());
 
-				Data::SetBool(global->prefs, kLandscape, landscape);
-
-				SelectDevice(GetEmulatedDevice(), landscape);
-
-				RefreshView();
+				GLX::Restart();
 
 				return true;
 			}
@@ -482,18 +476,6 @@ private:
 
 		GetWindow()->AutoFit();
 	}
-
-	void RefreshView()
-	{
-		//discard stylesheets from resource pool, to force full-reload with conditionals re-applied
-
-		File::ResourcePool::Lock lock(Bootstrap::global->resourcepool);
-
-		lock.Clear(GetTypeID<GLX::StyleSheet>());
-
-		GetWindow()->AutoFit();
-	}
-
 
 
 	AlreadyRetained <GLX::Object> m_view;
@@ -544,9 +526,9 @@ void Reflex::Bootstrap::Detail::PublishAppView(System::App::Configuration & conf
 {
 	config.view_ctr = [ctr](System::App & system, UInt8 & window_flags) -> Unretained<System::Window::Client>
 	{
-		auto config = AcquireProperty<Data::MapOfKey32Property<UInt32>>(global->prefs, kViewGraphicsConfig);	//restore graphics settings
+		auto config = Data::GetPropertySet(global->prefs, kViewGraphicsConfig);	//restore graphics settings
 
-		auto glx = GLX::Start(global->resourcepool, config->value);	//start GLX, the window will retain the object, so we dont need to store
+		auto glx = GLX::Start(global->resourcepool, *config);	//start GLX, the window will retain the object, so we dont need to store
 
 		auto app = system.GetClient();
 
@@ -559,7 +541,7 @@ void Reflex::Bootstrap::Detail::PublishAppView(System::App::Configuration & conf
 
 		Unretained <GLX::Object> view = kNoValue;
 
-		if (System::kEnvironmentType == System::kEnvironmentTypeDesktopApp && GLX::kIsMobile)
+		if (System::kEnvironmentType == System::kEnvironmentTypeDesktopApp && GLX::IsMobile())
 		{
 			Detail::g_create_stylesheet_options = [](const GLX::Object & client)
 			{
@@ -567,7 +549,7 @@ void Reflex::Bootstrap::Detail::PublishAppView(System::App::Configuration & conf
 
 				if (EmulatedMobileWrapper::IsLandscape()) Swap(isize.w, isize.h);
 
-				return CreateStylesheetOptions(GLX::kSystemTheme.a, GLX::kSystemTheme.b, isize, false);
+				return CreateStylesheetOptions(GLX::IsDarkTheme(), GLX::GetFontScale(), isize, false);
 			};
 
 			view = New<EmulatedMobileWrapper>(ctr(app));
@@ -597,6 +579,7 @@ void Reflex::Bootstrap::Detail::PublishAppView(System::App::Configuration & conf
 			break;
 
 		case System::kEnvironmentTypeDesktopApp:
+		case System::kEnvironmentTypeWebApp:
 			client = New<DesktopAppWindowClient>(view);
 			break;
 

@@ -13,7 +13,13 @@
 namespace Reflex::Bootstrap
 {
 
-	template <class APP, class ... VARGS> [[nodiscard]] inline Unretained <Global> StartApp(System::App::Configuration & config, const CString::View & vendor, const CString::View & product, Key32 resources_subdomain, const char * entry, VARGS && ... vargs);
+	template <class APP, class ... VARGS> [[nodiscard]] inline Unretained <Global> StartApp(System::App::Configuration & config, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry, VARGS && ... vargs);
+
+	template <class APP, class ... VARGS> [[nodiscard]] inline Unretained <Global> StartApp(System::App::Configuration & config, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry, VARGS && ... vargs);
+
+	template <class APP, class ... VARGS> [[nodiscard]] inline Unretained <Global> StartApp(System::App::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry, VARGS && ... vargs);
+
+	template <class APP, class ... VARGS> [[nodiscard]] inline Unretained <Global> StartApp(System::App::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry, VARGS && ... vargs);
 
 	template <class APP, class VIEW> inline void PublishAppView(System::App::Configuration & config);
 
@@ -45,9 +51,24 @@ inline Unretained <App> Initialise(App & client)
 
 REFLEX_END
 
-template <class APP, class ... VARGS> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartApp(System::App::Configuration & config, const CString::View & vendor, const CString::View & product, Key32 resources_subdomain, const char * entry, VARGS && ... vargs)
+template <class APP, class ... VARGS> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartApp(System::App::Configuration & config, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry, VARGS && ... vargs)
 {
-	auto global = Global::Acquire(vendor, product, Detail::ExtractProjectDir(entry), resources_subdomain);
+	return StartApp<APP>(config, {}, vendor, product, resources_subdomain, entry, std::forward<VARGS>(vargs)...);
+}
+
+template <class APP, class ... VARGS> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartApp(System::App::Configuration & config, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry, VARGS && ... vargs)
+{
+	return StartApp<APP>(config, {}, vendor, product, resource_paths, entry, std::forward<VARGS>(vargs)...);
+}
+
+template <class APP, class ... VARGS> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartApp(System::App::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry, VARGS && ... vargs)
+{
+	return StartApp<APP>(config, cmdline, vendor, product, { { resources_subdomain, L"resources/" } }, entry, std::forward<VARGS>(vargs)...);
+}
+
+template <class APP, class ... VARGS> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartApp(System::App::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry, VARGS && ... vargs)
+{
+	auto global = Global::Acquire(vendor, product, Detail::ExtractProjectDir(entry), resource_paths, cmdline);
 
 	if constexpr (sizeof...(VARGS) == 0)
 	{

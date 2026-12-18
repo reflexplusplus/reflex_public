@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <symbol id="folder" viewBox="0 0 18 18">
+    <path fill="#fff" d="M1 5Q1 3 3 3H7L9 5H15Q17 5 17 7V13Q17 15 15 15H3Q1 15 1 13Z"/>
+  </symbol>
+  <symbol id="newFolder" viewBox="0 0 18 18">
+    <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9.5 6H8L6 4H3Q1.5 4 1.5 5.5V14Q1.5 15.5 3 15.5H14.5Q16 15.5 16 14V9 M14 1V7 M11 4H17"/>
+  </symbol>
+  <symbol id="file" viewBox="0 0 18 18">
+    <path fill="none" stroke="#fff" stroke-linejoin="round" stroke-width="1.4" d="M4 2H10L14 6V16H4Z M10 2V6H14 M6 9H12 M6 12H11"/>
+  </symbol>
+  <symbol id="home" viewBox="0 0 18 18">
+    <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M1.5 8L9 2L16.5 8 M4 6V15H7V10H11V15H14V6"/>
+  </symbol>
+  <symbol id="back" viewBox="0 0 18 18">
+    <path fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8 3L2 9L8 15 M2 9H16"/>
+  </symbol>
+</svg>

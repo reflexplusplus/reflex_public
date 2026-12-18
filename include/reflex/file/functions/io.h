@@ -25,31 +25,33 @@ namespace Reflex::File
 
 	Data::Archive ReadBytes(System::FileHandle & file_handle);
 
-	Data::Archive ReadBytes(System::FileHandle & file_handle, UInt bytes);
+	Data::Archive ReadBytes(System::ByteStream & file_handle, UInt bytes);
 
-	UInt WriteBytes(System::FileHandle & file_handle, const Data::Archive::View & bytes);
+	UInt WriteBytes(System::ByteStream & file_handle, const Data::Archive::View & bytes);
 
 
 	Data::Archive Peek(System::FileHandle & file_handle, UInt bytes);
 
 
-	template <class TYPE> bool ReadValue(System::FileHandle & file_handle, TYPE & inout);
+	template <class TYPE> bool ReadValue(System::ByteStream & file_handle, TYPE & inout);
 
-	template <class TYPE> TYPE ReadValue(System::FileHandle & file_handle);
+	template <class TYPE> TYPE ReadValue(System::ByteStream & file_handle);
 
-	template <class TYPE> bool WriteValue(System::FileHandle & file_handle, const TYPE & in);
+	template <class TYPE> bool WriteValue(System::ByteStream & file_handle, const TYPE & in);
 
 
 	bool ReadLine(System::FileHandle & file_handle, CString & line_out);					//decodes ascii
 
 	bool ReadLine(System::FileHandle & file_handle, WString & line_out);					//decodes from UTF8
 
-	void WriteLine(System::FileHandle & file_handle, const CString::View & line = {});		//encodes to ascii
+	void WriteLine(System::ByteStream & file_handle, const CString::View & line = {});		//encodes to ascii
 
-	void WriteLine(System::FileHandle & file_handle, const WString::View & line);			//encodes to UTF8
+	void WriteLine(System::ByteStream & file_handle, const WString::View & line);			//encodes to UTF8
 
 
 	bool Copy(const WString & from, const WString & to);
+
+	bool Copy(System::ByteStream & from, System::ByteStream & to, UInt chunksize = (1024 * 1024));
 
 	bool Copy(System::FileHandle & from, System::FileHandle & to, UInt chunksize = (1024 * 1024));
 
@@ -86,7 +88,7 @@ inline Reflex::UInt64 Reflex::File::GetRemainder(const System::FileHandle & file
 	return file_handle.GetSize() - file_handle.GetPosition();
 }
 
-template <class TYPE> inline bool Reflex::File::ReadValue(System::FileHandle & file_handle, TYPE & inout)
+template <class TYPE> inline bool Reflex::File::ReadValue(System::ByteStream & file_handle, TYPE & inout)
 {
 	REFLEX_STATIC_ASSERT(Data::Detail::IsRawPackable<TYPE>::value);
 
@@ -95,7 +97,7 @@ template <class TYPE> inline bool Reflex::File::ReadValue(System::FileHandle & f
 	return file_handle.Read(region.data, sizeof(TYPE)) == sizeof(TYPE);
 }
 
-template <class TYPE> inline TYPE Reflex::File::ReadValue(System::FileHandle & file_handle)
+template <class TYPE> inline TYPE Reflex::File::ReadValue(System::ByteStream & file_handle)
 {
 	TYPE rtn = {};
 
@@ -109,16 +111,22 @@ inline Reflex::Data::Archive Reflex::File::ReadBytes(System::FileHandle & file_h
 	return ReadBytes(file_handle, UInt32(file_handle.GetSize()));	//correct is GetSize() - GetPosition(), but usually pos will be 0 so faster to reduce size after, array shrink has no overhead
 }
 
-inline Reflex::UInt Reflex::File::WriteBytes(System::FileHandle & file_handle, const Data::Archive::View & bytes)
+inline Reflex::UInt Reflex::File::WriteBytes(System::ByteStream & file_handle, const Data::Archive::View & bytes)
 {
 	return file_handle.Write(bytes.data, bytes.size);
 }
 
-template <class TYPE> inline bool Reflex::File::WriteValue(System::FileHandle & file_handle, const TYPE & in)
+template <class TYPE> inline bool Reflex::File::WriteValue(System::ByteStream & file_handle, const TYPE & in)
 {
 	REFLEX_STATIC_ASSERT(Data::Detail::IsRawPackable<TYPE>::value);
 
 	return WriteBytes(file_handle, Data::Pack(in)) == sizeof(TYPE);
+}
+
+inline bool Reflex::File::Copy(System::FileHandle & from, System::FileHandle & to, UInt chunksize)
+{
+	if (!IsValid(from) || !IsValid(to)) return false;
+	return Copy(static_cast<System::ByteStream &>(from), static_cast<System::ByteStream &>(to), chunksize);
 }
 
 inline bool Reflex::File::Copy(const WString & from, const WString & to)
@@ -144,7 +152,7 @@ inline bool Reflex::File::ReadLine(System::FileHandle & file_handle, WString & l
 	return valid;
 }
 
-inline void Reflex::File::WriteLine(System::FileHandle & file, const CString::View & line)
+inline void Reflex::File::WriteLine(System::ByteStream & file, const CString::View & line)
 {
 	file.Write(line.data, line.size);
 
@@ -153,7 +161,7 @@ inline void Reflex::File::WriteLine(System::FileHandle & file, const CString::Vi
 	file.Write(&eol, 1);
 }
 
-inline void Reflex::File::WriteLine(System::FileHandle & file, const WString::View & line)
+inline void Reflex::File::WriteLine(System::ByteStream & file, const WString::View & line)
 {
 	auto buffer = Data::EncodeUTF8(line);
 

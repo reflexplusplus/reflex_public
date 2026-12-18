@@ -18,10 +18,9 @@
 #include "system/dynamic_library.h"
 #include "system/thread.h"
 #include "system/process.h"
+#include "system/byte_stream.h"
 #include "system/file_handle.h"
-#include "system/external_resource.h"
 #include "system/http.h"
-#include "system/socket.h"
 #include "system/disk_iterator.h"
 #include "system/directory_iterator.h"
 #include "system/functions.h"
@@ -39,3 +38,4 @@
 #include "system/entry/audioplugin.h"	//framework: clap/vst/au/aax plugin + standalone
 
 #include "system/extensions/secret_storage.h"
+#include "system/extensions/socket.h"

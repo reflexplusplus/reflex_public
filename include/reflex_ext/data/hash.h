@@ -1,6 +1,6 @@
 #pragma once
 
-#include "reflex/data/types.h"
+#include "reflex/data/functions/hash.h"
 
 
 
@@ -14,11 +14,6 @@ namespace Reflex::Data
 	Archive SHA1(const Archive::View & bytes);
 
 	Archive SHA256(const Archive::View & bytes);
-
-
-	UInt32 FNV1a32(const Archive::View & bytes, UInt32 seed = 2166136261u);
-
-	UInt64 FNV1a64(const Archive::View & bytes, UInt64 seed = 1469598103934665603ull);
 
 
 	UInt32 CRC32(const Archive::View & bytes, UInt32 previous = 0);

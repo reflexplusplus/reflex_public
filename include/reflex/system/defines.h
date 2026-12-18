@@ -32,6 +32,7 @@ namespace Reflex::System
 		kEnvironmentTypeDesktopApp,
 		kEnvironmentTypeMobileApp,
 		kEnvironmentTypeAudioPlugin,
+		kEnvironmentTypeWebApp,
 
 		kNumEnvironmentType
 	};

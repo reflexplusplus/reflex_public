@@ -18,7 +18,7 @@ struct ViewImpl : View
 
 		GLX::SetFlow(*this, GLX::kFlowX | GLX::kFlowInvert);	//flip so description stays same size on resize
 
-		REFLEX_LOOP(idx, kNumDemo)
+		for (UInt idx = 0; idx < kNumDemo; ++idx)
 		{
 			auto panel = New<GLX::Object>();
 

@@ -46,6 +46,19 @@ export function createImports(memory, ioPort, systemID, onAssertion, timeOrigin)
     };
 }
 
+export async function loadApplicationImports(imports, { importsUrl, memory, pagePort }, workerType) {
+    if (!importsUrl) return;
+    const application = await import(importsUrl);
+    const context = { memory, pagePort, workerType };
+    const modules = await application.createImports(context);
+    for (const [name, bindings] of Object.entries(modules)) {
+        if (Object.hasOwn(imports, name) || name.startsWith("reflex_"))
+            throw new Error(`Application imports cannot use reserved Wasm module "${name}"`);
+        Object.defineProperty(imports, name, { value: bindings, enumerable: true });
+    }
+    return application.onInstance && (instance => application.onInstance({ ...context, instance }));
+}
+
 // The page owns worker creation; callers can wait inside a Reflex worker.
 // The compiled pthread layer owns each thread's Wasm stack and TLS allocation.
 function createThreadImports(post = message => self.postMessage(message)) {

@@ -897,8 +897,14 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 				notifyResultFromOpenFileDialog(null)
 				return@callback
 			}
-			for (uri in fileUris) {
-				contentResolver.takePersistableUriPermission(uri, permission)
+			try {
+				for (uri in fileUris) {
+					contentResolver.takePersistableUriPermission(uri, permission)
+				}
+			} catch (e: SecurityException) {
+				devWarn("Unable to persist file picker access: ${e.message}")
+				notifyResultFromOpenFileDialog(null)
+				return@callback
 			}
 
 			val charset = Charset.forName("UTF-8")
@@ -929,6 +935,21 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 			cursor.close()
 		}
 		return -1
+	}
+
+	@Suppress("unused") // Used from C++
+	fun getDisplayName(fileUri: Uri): String {
+		// A revoked permission or a gone provider throws; an empty name is the answer then, not a pending JNI exception.
+		try {
+			contentResolver.query(fileUri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+				val colIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+				if (colIndex >= 0 && cursor.moveToFirst()) {
+					return cursor.getString(colIndex) ?: ""
+				}
+			}
+		} catch (e: Exception) {
+		}
+		return ""
 	}
 
 

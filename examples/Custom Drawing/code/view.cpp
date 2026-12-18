@@ -39,11 +39,7 @@ public:
 
 	const AlreadyRetained <App> app;
 
-
-	//put your GLX::Object members here
-
 	Reference <GLX::Object> m_widget;
-
 };
 
 ViewImpl::ViewImpl(App & app)

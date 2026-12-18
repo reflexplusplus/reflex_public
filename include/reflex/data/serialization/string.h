@@ -13,14 +13,14 @@
 namespace Reflex::Data
 {
 
-	void SerializeUTF8(Archive & stream, const WString::View & string);
+	void SerializeUTF8(Archive & stream, const WString::View & string);		//size limit is 65,535 encoded UTF-8 bytes
 
 	void DeserializeUTF8(Archive::View & stream, WString & string_out);
 
 	WString DeserializeUTF8(Archive::View & stream);
 
 
-	void SerializeUCS2(Archive & stream, const WString::View & string);
+	void SerializeUCS2(Archive & stream, const WString::View & string);		//size limit 65,535 UCS-2 code units
 
 	void DeserializeUCS2(Archive::View & stream, WString & string_out);
 

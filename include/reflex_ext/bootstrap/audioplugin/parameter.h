@@ -28,6 +28,8 @@ namespace Reflex::Bootstrap
 
 union Reflex::Bootstrap::Value32
 {
+	bool operator==(const Value32 & other) const { return MemCompare(this, &other, sizeof(Value32)); }
+
 	UInt32 uvalue;
 	Int32 ivalue;
 	Float32 fvalue;

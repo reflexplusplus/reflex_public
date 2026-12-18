@@ -2,14 +2,37 @@ include: "common.glx";
 
 @Font Code:
 {
-	path: "fonts/Roboto_Mono/static/RobotoMono-Regular.ttf";
-
+	path: ":res:Common/fonts/RobotoMono-Regular.ttf";
 	size: 12;
 };
 
+@Font Number:
+{
+	path: ":res:Common/fonts/RobotoMono-Regular.ttf";
+	size: 29;
+};
+
 size: 512,384;
-bg_colour: 255;
-padding: 8;
+bg_colour: 255,251,244;
+
+bg:
+
+Border(indent: 16; corner: 8; color: 220),
+Mask
+(
+	mask:
+	Fill(indent: 16; colour: 8);
+
+	content:
+	Tile
+	(
+		indent: 16;
+		stride: 32;
+		content:
+		Line(colour: 220; position: right; pattern: dashed),
+		Line(colour: 220; position: bottom; pattern: dashed)
+	);
+);
 
 Button:
 {
@@ -18,20 +41,20 @@ Button:
 
 	bg:
 	Fill(colour: 232; corner: 2),
-	Text(font: Code; indent: 2,8; justify: center; value: &value; colour: 72);
+	Text(font: Code; indent: 8,2; justify: center; colour: 72);
 
 	@State hover:
 	{
 		bg:
 		Fill(colour: 236; corner: 2),
-		Text(font: Code; indent: 2,8; justify: center; value: &value; colour: 72);
+		Text(font: Code; indent: 8,2; justify: center; colour: 72);
 	};
 
 	@State selected:
 	{
 		bg:
 		Fill(colour: 0,200,255; corner: 2),
-		Text(font: Code; indent: 2,8; justify: center; value: &value; colour: 255);
+		Text(font: Code; indent: 8,2; justify: center; colour: 255);
 	};
 };
 
@@ -39,37 +62,78 @@ Box:
 {
 	size: 64;
 
-	bg: 
-	Align	//this ensures drawn content always at 64px even when the object is sizing out
+	// Keep the shadow and face at 64px during the size animation.
+	@Layer tile_shadow:
+	Align
 	(
 		size: 64;
-		position: top_left; 
+		position: top_left;
+
 		content: 
-		Fill(indent: 4; color: 220; corner: 8),
-		Text(font: Code; value: &value; color: 0; justify: center),
-		Border(indent: 4; color: 160; corner: 8)
+		Shadow(indent: 4; corner: 10; offset: 0,3; blur: 4; colour: 69,42,18,48)
 	);
+
+	@Layer tile_face:
+	Align
+	(
+		size: 64;
+		position: top_left;
+
+		content:
+		Fill(indent: 4; corner: 10; colour: &tile_colour),
+		Mask
+		(
+			mask: Border(indent: 4; corner: 10; width: 5);
+			content: Gradient(angle: 0.125; from: 255,215; to: 0,32)
+		),
+		Fill(indent: 9; corner: 5; colour: 255,80),
+		Border(indent: 4; corner: 10; width: 1; colour: 69,42,18,42)
+	);
+
+	bg: tile_shadow;
+	fg: Group(content: tile_face),Text(font: Number; colour: 25,24,23; justify: center);
+
+	@State hover:
+	{
+		bg: Scale(scale: &hover_scale; origin: center; content: tile_shadow);
+		fg: Scale(scale: &hover_scale; origin: center; content: tile_face),Text(font: Number; colour: 25,24,23; justify: center);
+	};
 };
 
-@Alias DragCursor: { source: Box; };
+DragCursor:
+{
+	inherit: Box;
+	render: x4;
+	render_pad: 16;
+
+	bg: Shadow(indent: 4; corner: 10; offset: 0,7; blur: 12; colour: 69,42,18,105);
+};
 
 Row:
 {
 	render: x4;
+	render_pad: 8;
 	transition: 0.25;
 	
 	margin: 8;
-	padding: 4;
-	size: 72;
+	padding: 8;
+	size: 272,80;
 	
-	bg: Border(width: 2; color: 128; corner: 12);
+	bg:
+	Fill(corner: 15; colour: 239,232,224),
+	Mask(mask: Fill(corner: 15); content: InnerShadow(width: 4,6; colour: 80,48,16,48)),
+	Border(width: 1; colour: 207,194,179; corner: 15);
 	
 	@State dragover:
 	{
 		bg: 
-		Fill(corner: 12; colour: 236),
-		Mask(mask: Fill(corner: 12); content: InnerShadow(width: 6; color: 0,64)),
-		Border(color: 96; corner: 12; width: 2.5);
+		Fill(corner: 15; colour: 228,250,235),
+		Mask
+		(
+			mask: Fill(corner: 15);
+			content: InnerShadow(width: 4,6; colour: 80,48,16,32)
+		),
+		Border(indent: &pulse_indent; colour: &pulse_colour; corner: 18; width: 2);
 	};
 
 	@Alias Box;

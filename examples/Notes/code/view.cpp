@@ -1,4 +1,5 @@
 #include "view.h"
+#include "../../common/code/file_dialog.h"
 
 
 
@@ -87,7 +88,7 @@ ViewImpl::ViewImpl(App & app)
 	, m_new(L"New")
 	, m_open(L"Open")
 	, m_save(L"Save")
-	, m_add_note(L"Add Note")
+	, m_add_note(L"+  Add Note")
 	, m_textarea(true)
 	, m_ide(L"Console")
 {
@@ -161,20 +162,13 @@ bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
 		}
 	};
 
-	constexpr auto Open = [](App & app)
+	auto choose = [this](bool save)
 	{
-		if (auto path = GLX::ShowFileDialog(false, { App::kFileExt }, app.GetFilename()))
+		Examples::FileDialog::Show(*this, save, App::kFileExt, app->GetFilename(),
+			[model = app, save](const WString & path)
 		{
-			app.Open(path);
-		}
-	};
-
-	constexpr auto Save = [](App & app)
-	{
-		if (auto path = GLX::ShowFileDialog(true, { App::kFileExt }, app.GetFilename()))
-		{
-			app.Save(path);
-		}
+			return save ? model->Save(path) : model->Open(path);
+		});
 	};
 
 	if (e.id == GLX::kTransaction)
@@ -216,11 +210,11 @@ bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
 		}
 		else if (src == m_open)
 		{
-			Open(app);
+			choose(false);
 		}
 		else if (src == m_save)
 		{
-			Save(app);
+			choose(true);
 		}
 		else if (src == m_add_note)
 		{
@@ -252,11 +246,11 @@ bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
 				return true;
 
 			case GLX::kKeyCodeO:
-				Open(app);
+				choose(false);
 				return true;
 
 			case GLX::kKeyCodeS:
-				Save(app);
+				choose(true);
 				return true;
 			}
 		}
@@ -272,18 +266,20 @@ void ViewImpl::OnSetStyle(const GLX::Style & style)
 	auto list = style["List"];
 
 
-	m_new.SetStyle(button);
+	m_new.SetStyle(style["New"]);
 
-	m_open.SetStyle(button);
+	m_open.SetStyle(style["Open"]);
 
-	m_save.SetStyle(button);
+	m_save.SetStyle(style["Save"]);
 
 	m_header.SetStyle(style["Header"]);
 
 
 	m_list_scroller.SetStyle(list);
 
-	m_add_note.SetStyle(button);
+	m_left.SetStyle(style["Sidebar"]);
+
+	m_add_note.SetStyle(style["AddNote"]);
 
 	m_textarea.SetStyle(style["TextArea"]);
 

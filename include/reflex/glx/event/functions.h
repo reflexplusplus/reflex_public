@@ -147,17 +147,17 @@ inline Reflex::GLX::Point Reflex::GLX::GetPosition(const Event & e)
 {
 	REFLEX_ASSERT(e.QueryProperty<PointProperty>(kposition));
 
-	return GetPoint(e, kposition);
+	return GetPointProperty(e, kposition);
 }
 
 inline Reflex::GLX::Point Reflex::GLX::GetDelta(const Event & e)
 {
-	return GetPoint(e, kdelta);
+	return GetPointProperty(e, kdelta);
 }
 
 inline Reflex::GLX::Point Reflex::GLX::GetMouseDelta(const Event & e)
 {
-	return GetPoint(e, kdelta);
+	return GetPointProperty(e, kdelta);
 }
 
 REFLEX_INLINE Reflex::UInt8 Reflex::GLX::GetModifierKeys(const Event & e)

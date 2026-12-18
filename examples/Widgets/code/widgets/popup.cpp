@@ -10,17 +10,33 @@ namespace Widgets { namespace {
 
 struct PopupDemo : GLX::Object
 {
+	static constexpr WString::View kLengths[] = { L"Half note", L"Quarter note", L"Eighth note" };
+	static constexpr UInt kDefault = 1;
+
 	PopupDemo()
 	{
-		GLX::AddFloat(*this, popup, GLX::kAlignmentCenter);
+		GLX::AddFloat(*this, m_popup, GLX::kAlignmentCenter);
+		SetLength(kDefault);
+	}
+
+	void SetLength(UInt index)
+	{
+		m_selected = index;
+		GLX::SetText(m_popup, kLengths[index]);
 	}
 
 	bool OnEvent(GLX::Object & src, GLX::Event & e) override
 	{
-		if (auto menu = GLX::GetMenu(e); menu && src == popup)
+		if (auto menu = GLX::GetMenu(e); menu && src == m_popup)
 		{
-			GLX::BindClick(menu->AddItem(L"First action"), []() { output.Log("popup first action"); });
-			GLX::BindClick(menu->AddItem(L"Second action"), []() { output.Log("popup second action"); });
+			for (UInt idx = 0; idx < GetArraySize(kLengths); ++idx)
+			{
+				auto option = GLX::AddMenuOption(menu, kLengths[idx], m_selected == idx);
+				GLX::BindClick(option, [this, idx]() { SetLength(idx); });
+			}
+
+			menu->AddSeparator();
+			GLX::BindClick(menu->AddItem(L"Reset"), [this]() { SetLength(kDefault); });
 			return true;
 		}
 
@@ -29,10 +45,11 @@ struct PopupDemo : GLX::Object
 
 	void OnSetStyle(const GLX::Style & style) override
 	{
-		popup.SetStyle(style["Popup"]);
+		m_popup.SetStyle(style["Popup"]);
 	}
 
-	GLX::Popup popup;
+	GLX::Popup m_popup;
+	UInt m_selected;
 };
 
 } }

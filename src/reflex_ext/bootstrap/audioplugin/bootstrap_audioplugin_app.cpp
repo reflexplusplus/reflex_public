@@ -147,6 +147,8 @@ Reflex::Data::Archive Reflex::Bootstrap::AudioPlugin::OnGetPluginChunk()
 
 	Data::Serialize(rtn, *session);
 
+	REFLEX_ASSERT(rtn.GetSize() < (64 * 1024 * 1024));
+
 	return rtn;
 }
 
@@ -170,8 +172,6 @@ Reflex::Float32 Reflex::Bootstrap::AudioPlugin::OnGetParameterValue(UInt idx) co
 void Reflex::Bootstrap::AudioPlugin::OnSetParameterValue(UInt idx, Float32 value)
 {
 	SetParameterValueMt(idx, value);
-
-	Notify(true);
 }
 
 void Reflex::Bootstrap::AudioPlugin::PublishNoteInfo(ArrayView <System::AudioPlugin::NoteInfo> infos)
@@ -190,9 +190,14 @@ REFLEX_INLINE void Reflex::Bootstrap::AudioPlugin::SetParameterValueMt(UInt idx,
 {
 	auto & info = m_parameters.info[idx];
 
-	m_parameters.values[idx] = Expand(info.a, value);
+	[[maybe_unused]] auto read = REFLEX_ATOMIC_READ(m_atomic_group_flags);	//use as read barrier
 
-	REFLEX_ATOMIC_OR(m_atomic_group_flags, UInt32(info.b));
+	if (SetFiltered(m_parameters.values[idx], Expand(info.a, value)))
+	{
+		REFLEX_ATOMIC_OR(m_atomic_group_flags, UInt32(info.b));
+
+		Notify(true);
+	}
 }
 
 Reflex::FunctionPointer <void(Reflex::System::AudioPlugin::Callbacks&,Reflex::UInt)> Reflex::Bootstrap::AudioPlugin::OnPrepare(UInt32 max_buffersize, Float32 samplerate, ConstRef <System::AudioPlugin::EventBuffer> events_in, Ref <System::AudioPlugin::EventBuffer> events_out, const ArrayView <const Float32*> & inputs, const ArrayView <Float32*> & outputs)
@@ -218,8 +223,6 @@ Reflex::FunctionPointer <void(Reflex::System::AudioPlugin::Callbacks&,Reflex::UI
 				if (i.type == System::AudioPlugin::Event::kTypeAutomation)
 				{
 					self->SetParameterValueMt(i.idx, i.value.f32);
-					
-					self->StateMt::Notify();
 				}
 			}
 

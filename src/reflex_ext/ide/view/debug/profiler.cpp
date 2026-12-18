@@ -66,7 +66,7 @@ private:
 
 	GLX::ListScroller m_list;
 
-	GLX::ScrollerOfType <GLX::Object> m_inspector;
+	GLX::Scrollable <GLX::Object> m_inspector;
 
 	InfoItem m_min, m_max, m_count;
 

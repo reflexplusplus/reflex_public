@@ -738,6 +738,16 @@
 #p AlreadyRetained <Object> GetDragSource(Event & e);  //Retrieve drag source.
 </code>
 
+#h1 Focus and dragging
+
+#p Let the editor handle keys before the surrounding dialog. A multiline editor can consume Enter to insert a line break. Forward unhandled events to the base implementation. For a form, enable tab navigation on the group and mark its fields focusable. When assigning initial focus in OnAttachWindow, call the base implementation first.
+
+#p For a captured drag, remember the starting value on pointer down. GetDelta(e) on a drag measures movement from the capture origin. Adding that distance to the previous result on every event makes the control drift.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qEnableTabNavigation$q]; text: $qEnableTabNavigation$q;
+</span>
+
 #h1 Example: Custom Event End-to-End
 
 <code>
@@ -783,7 +793,10 @@
 #p However the recommended solution is to use the AttachAwait helper function which handles this pattern safelt, including use of weak references for handling edge cases where the completion callback destroys the observer.
 
 <warn>
-#p In UI code, do not use Async::CreateClock or Async::CreatePeriodic. Use the GLX equivalents (GLX::CreateAnimationClock, GLX::CreatePeriodicClock, or GLX::Object::OnClock), which guarantee a valid UI context for each callback.
+#p For UI work, use a GLX clock so the callback runs in a valid UI context.
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qThreads and Contexts$q]; text: $qThreads and Contexts$q;
+</span>
 </warn>
 
 #h1 Examples
@@ -860,6 +873,12 @@
 #p Children control *positioning*. 
 </list>
 
+
+#h1 Measuring and placing children
+
+#p During accommodation, a preset selector measures its caption and padding. With vertical auto-fit, the toolbar containing it can request more height when a skin uses a larger font. During alignment the parent gives the toolbar that height and a flexible waveform below it takes the remaining space.
+
+#p Decide where growth should stop on each axis. Let a menu grow to its longest caption. Reserve a stable width for a changing gain readout. Let a scrolling list measure its rows while its viewport stays within the available space. Compare contentsize with GetRect().size after layout to see what an object requested and what it received.
 
 #h1 Layout Models
 
@@ -991,7 +1010,7 @@
 
 <code>
 #p auto container = New<GLX::Object>();
-#p GLX::SetFlow(header, GLX::kFlowX);
+#p GLX::SetFlow(container, GLX::kFlowX);
 #p 
 #p auto left = New<GLX::Label>(L$qLeft$q);
 #p auto right = New<GLX::Button>(L$qRight$q);
@@ -1003,6 +1022,12 @@
 #p GLX::AddInlineFlex(container, right);
 </code>
 
+
+#h2 When a row overflows
+
+#p In a 500 px row a 160 px sidebar and a flexible panel measuring 400 px already need 560 px before spacing. Standard inline flex shares spare space. It preserves the measured base when space runs out. Clipping hides pixels but leaves the sibling positions unchanged.
+
+#p Follow the width back to its source. If a long title sets the panel width, disable horizontal auto-fit on its wrapper and choose how the title should wrap or clip. Check the wrapper's own text, padding and minimum size too. Equal shares produce equal widths only when the starting widths match and neither child reaches a maximum first.
 
 #h2 Float Positioning
 
@@ -1026,6 +1051,8 @@
 #p auto sticky_footer = New<GLX::Object>();
 #p GLX::AddFloat(view, sticky_footer, GLX::kOrientationFit, GLX::kOrientationFar);	//note use of 2nd variant with Orientation enum
 </code>
+
+#p Floating and absolute children take no inline slot but can still enlarge an auto-fitting parent. If an overlay hides a control, inspect sibling order. If it intercepts input, disable pointer handling on the decorative object with EnablePointer(false).
 
 #p Orientation values in float mode mean:
 <list>
@@ -1347,6 +1374,8 @@ See also Bootstrap::Detail::SetStyle.
 #p }
 </code>
 
+#p Pass each component its own branch. A toolbar can give each button style[$qButton$q] without knowing the names inside the button. Apply the current substyle when adding a child later, too. Bootstrap clears the view style before installing a replacement on reload, so a component that reaches through GetParent() for a sibling can lose that parent. Keep event subscriptions and edit state independent of restyling.
+
 #h1 Common Properties
 
 #p Styles support a core set of properties that define sizing, spacing, colors, layers, and state transitions.
@@ -1460,9 +1489,51 @@ See also Bootstrap::Detail::SetStyle.
 </code>  
 
 
+#h1 Rendering and anti-aliasing
+
+#p For a vector display such as an EQ plot, start with render: x4 on the display object. GLX draws the background, children and foreground into a higher-density surface, then scales the result down to the display size. This smooths curves, diagonal lines and rounded edges without changing the layout.
+
+<code>
+#p Plot:
+#p {
+#p 	render: x4;
+#p 	bg: ColourCanvas();
+#p };
+</code>
+
+#h2 Choosing a density
+
+<list>
+#p render: auto is the default. GLX decides when to use an intermediate surface, for example when the style sets opacity or scale.
+#p render: false draws directly into the current target. An enclosing object's render density still applies.
+#p render: true gives the subtree its own surface at normal density.
+#p render: x2, x4 and x8 request higher densities. Start with x4 for a balance of quality and redraw cost. Compare fine lines at normal display scale, where jagged edges are easiest to see.
+</list>
+
+#h2 Choosing which objects to group
+
+#p Use the largest subtree whose contents make sense to redraw together. On frames where that branch is unchanged, GLX can skip drawing its children and reuse the saved image. A change inside the branch causes GLX to redraw the containing surface.
+#p For example, a live spectrum may change every frame while the controls below it stay still. Render the whole plot together and keep the controls outside its surface. The plot's handles already draw at the plot's density. Adding render: x4 to each handle would create extra surfaces at the same resolution.
+#p If only one layer needs oversampling, wrap it in Render. Here the canvas gets its own surface while the caption draws at the surrounding density.
+
+<code>
+#p bg: Render(density: 4; content: ColourCanvas());
+#p fg: Text(font: Regular; justify: top_left; colour: 48);
+</code>
+
+#h2 Drawing beyond the edges
+
+#p A render surface normally ends at the object's bounds. Use render_pad to leave room for a shadow, a stroke or other drawing that extends outside those bounds. It enlarges the surface without moving the children or changing the object's layout size.
+
+<code>
+#p render: x4;
+#p render_pad: 12;
+#p bg: Shadow(blur: 12; colour: 0,64; corner: 4), Fill(colour: 255; corner: 8);
+</code>
+
 #h1 States
 
-#p States are style variants that override properties when active. They appear as @State blocks inside a style and are applied in top-to-bottom order, so later states override earlier ones when both are active.
+#p GLX selects the last matching sibling @State in declaration order, then follows matching states inside that branch. If hover disappears on selection, check whether selected comes after hover. Nest hover inside selected to give the combination its own appearance.
 #p Push and clear states in code with Object::SetState(Key32) and Object::UnsetState(Key32). Hover and focus are the only built-in states and are managed by GLX::Object automatically.
 
 <code>
@@ -1489,7 +1560,7 @@ See also Bootstrap::Detail::SetStyle.
 #p }
 </code>
 
-#p Nested states let you specify combinations explicitly.
+#p For example, a selected button can use a muted fill while inactive.
 
 <code>
 #p Button:
@@ -1538,6 +1609,20 @@ See also Bootstrap::Detail::SetStyle.
 
 #p Resources can be declared at the root of the sheet for global access or nested inside a style for specificity.
 
+#h1 Displaying text
+
+#p Any styled object can draw a caption. Use a Text layer with a literal for fixed wording or bind it to &value and call GLX::SetText when the value changes. Use GLX::SetMultiLineText for content with explicit line breaks. Either kind can wrap to the available width with overflow: wrap.
+#p A Text layer draws the value. A TextEdit layer draws an active editor's value, selection and caret. The C++ GLX::TextArea widget manages input and scrolling and uses both layers on its content child.
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qSetText$q]; text: $qBinding labels and values$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qSetMultiLineText$q]; text: $qLine breaks and wrapping$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qTextArea$q]; text: $qInput fields and placeholders$q;
+</span>
+
 #h1 Inheritance and Aliasing
 
 #p Stylesheets support reuse and composition through the inherit property and the special @Alias directive.
@@ -1570,44 +1655,67 @@ See also Bootstrap::Detail::SetStyle.
 
 #p This makes aliasing useful when you want multiple styles to share the same reference (for example, to the same menu definition or resource) rather than duplicating properties.
 
+#h1 Named style properties
+
+#p Give a layer parameter a name when several styles or states share the drawing instructions. Here the button defines the shape once. A state and a derived style each supply a different fill colour.
+
+<code>
+#p Button:
+#p {
+#p     size: 32;
+#p     @Colour fill_colour: 180,194,205;
+#p     bg: Fill(corner: 8; colour: fill_colour);
+#p
+#p     @State selected:
+#p     {
+#p         @Colour fill_colour: 255,255,255;
+#p     };
+#p };
+#p
+#p RedButton:
+#p {
+#p     inherit: Button;
+#p     @Colour fill_colour: 255,0,0;
+#p };
+</code>
+
+#p RedButton normally draws red. Selecting it activates the inherited selected state and the same Fill draws white. Changing corner in Button updates both variants in either state. See the Tile style and its three palettes in examples/Layout Explorer/resources/styles.glx.
+
+#p A component can also read typed properties from the style passed to OnSetStyle.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qStyling$q, $qCanvas$q]; text: $qExample: styling a custom canvas$q;
+</span>
+
 #h1 Dynamic Binding
 
-#p Any style property value can bind to a code-side variable by using &name. This allows live updates and animations without reapplying styles.
-#p Commonly used for Text value or colours.
+#p The spelling of a layer parameter tells you where its value comes from.
 
 <code>
-#p // Stylesheet
-#p Flashing:
-#p {
-#p 	size: 64;
-#p 	bg: Fill(corner: 12; colour: &dynamic_colour);
-#p }
+#p colour: 180,194,205;  // literal
+#p colour: fill_colour;  // property of the current style
+#p colour: &fill_colour; // property of the object drawing the layer
 </code>
 
+#p Use the object form for a value supplied by application code. For example, to draw a changing status colour, use bg: Fill(colour: &status_colour) and set the matching property on the object that owns that background.
+
 <code>
-#p // C++
-#p View::View()
-#p {
-#p 	m_flashing = GLX::Init(New<GLX::Object>(), style[$qFlashing$q]);
-#p 	SetProperty(m_flashing, $qdynamic_color$q, New<GLX::ColorObject>(GLX::kWhite));
-#p 	GLX::AddFloat(*this, m_flashing, GLX::kAlignmentCenter);
-#p 	EnableOnClock(); // enable OnClock(delta) callback
-#p }
-#p 
-#p void View::OnSetStyle(const GLX::Style & style)
-#p {
-#p 	m_flashing->SetStyle(style[$qFlashing$q]);
-#p }
-#p 
-#p void View::OnClock(Float delta_seconds)
-#p {
-#p 	auto colour = QueryProperty<GLX::ColorObject>(m_flashing, $qdynamic_color$q);
-#p 	colour->r = /* update channel over time */;
-#p 	colour->g = /* update channel over time */;
-#p 	colour->b = /* update channel over time */;
-#p 	m_flashing->Redraw(); // trigger layer repaint
-#p }
+#p GLX::SetColourProperty(m_status, $qstatus_colour$q, colour);
+#p m_status.Redraw();
 </code>
+
+#p If the layer stays unchanged, check the object, property name and type. The layer also determines when the binding is read. A fill colour is read during drawing. A bound circle sweep is read during alignment and needs Realign() when changed directly.
+
+#h2 Layout modifiers and stored values
+
+#p A layout modifier changes the computed style. A stored property supplies data to a binding. Both calls below accept the same object and value type.
+
+<code>
+#p GLX::SetMargin(tile, $qspacing$q, GLX::MakeMargin(4));
+#p GLX::SetMarginProperty(tile, $qinset$q, GLX::MakeMargin(4)); // for indent: &inset
+</code>
+
+#p GetMargin(tile, $qspacing$q) reads one modifier. tile.GetComputedStyle()->GetMargin() reads the resolved margin. After layout, tile.GetRect() shows the resulting placement. Remove an override with UnsetMargin(tile, $qspacing$q). Setting it to zero can still mask the stylesheet margin.
 
 #h1 Bootstrap Conditional Variables
 
@@ -1789,10 +1897,20 @@ See also Bootstrap::Detail::SetStyle.
 {
 	Group: true;
 
-	@WString Description: "#p Widgets are the higher-level interactive controls built on top of GLX::Object and a small set of reusable behaviours.
-#p Most of them are event-driven composites rather than standalone rendering systems: they emit requests such as select, open, load, remove, and transaction updates, and they usually apply named substyles to internal parts such as header, body, footer, item, tab, prev, or next.
-#p A recurring pattern in this module is that visual feedback comes from ordinary GLX state flags such as selected, hover, open, and reorder, so stylesheet state handling is a big part of how these controls are customised.
-#p Many of the classes here are also intended to be assembled together. Form, Selector, Button, and Menu all act as building blocks for larger widgets rather than being isolated controls.
+	@WString Description: "#p Use a layer for a caption or icon that shares its owner's bounds. Give it an object when it needs independent placement, input or updates. A delegate adds behaviour to an existing object. A composite widget can own several children and distribute their substyles.
+
+#h1 Choosing a control
+
+<list>
+#p Button for an action or toggle, Popup for an anchored choice and Menu for commands.
+#p RotarySlider or DragEdit for a value, RangeBar for a range. Try changing the display delegate or layers before writing new pointer handling.
+#p Split for resizable panes and TabGroup for switching pages.
+#p ScrollArea for a scrolling branch, List or Tree for selection and VirtualList for a large collection.
+</list>
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qWidgets$q, $qText$q]; text: $qText$q;
+</span>
 ";
 
 	Path: ["Reflex", "GLX", "Widgets"];
@@ -2157,6 +2275,8 @@ See also Bootstrap::Detail::SetStyle.
 #p Animated behavior is built from state transitions, explicit animations, and clocks
 </list>
 
+#p Keep document operations usable with no window open. Two views can share a document while keeping separate selections and scroll positions. Build stable children and connect handlers during construction. Distribute styles in OnSetStyle and bring controls up to date in OnUpdate. When changing an existing control, trace its input back to the owner of the value and follow the next update back to the display.
+
 #h1 Key Guides
 
 #p See the following guides before diving into specific widgets or helpers:
@@ -2177,8 +2297,33 @@ See also Bootstrap::Detail::SetStyle.
 </span>
 
 <span>
+#p Refresh cycle, change monitoring and selective updates:$spc
+#link symbol: [$qReflex$q, $qGLX$q, $qState and Updates$q]; text: $qState and Updates$q;
+</span>
+
+<span>
 #p Time-based transitions, clocks, and procedural updates:$spc
 #link symbol: [$qReflex$q, $qGLX$q, $qAnimation$q]; text: $qAnimation$q;
+</span>
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qWidgets$q]; text: $qWidgets and controls$q;
+</span>
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qWidgets$q, $qText$q]; text: $qDisplaying and editing text$q;
+</span>
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qStyling$q, $qCanvas$q]; text: $qCustom drawing with Canvas$q;
+</span>
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qThreads and Contexts$q]; text: $qThreads and Contexts$q;
+</span>
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qExamples$q]; text: $qExamples by task$q;
 </span>
 
 #h1 Minimal Example
@@ -3236,7 +3381,9 @@ See also Bootstrap::Detail::SetStyle.
 	@WString Description: "#p The ScrollArea widget provides a scrollable container.
 #p It hosts a single content object and automatically manages x and y scrollbars which appear dynamically when content exceeds the visible region.
 
-#p Its often used with the List and VirtualList widgets for the content.  It also forms the basis for the standard Menu implementation.
+#p List and VirtualList are common choices for the content. Menu inherits ScrollArea.
+
+#h1 Basic usage
 
 <code>
 #p auto scroller = New<GLX::ScrollArea>();
@@ -3251,14 +3398,26 @@ See also Bootstrap::Detail::SetStyle.
 #p Once the content is assigned, ScrollArea automatically calculates the visible region and shows the relevant scrollbars as needed.
 
 
+#h1 Behaviour
+
+#p By default, ScrollArea applies kFlowY to its own flow.
+#p The flow direction determines how scrollbars are arranged.
+
+<list>
+#p kFlowY: Y-bar floats over content (right side), X-bar appears inline at the bottom, reducing vertical content space.
+#p kFlowX: Y-bar appears inline at the right (reducing width), X-bar floats over content at the bottom.
+</list>
+
+#p The flow direction of the content (not the ViewPort itself) affects navigation behaviour (mouse wheel, keyboard PageUp/Down, Home/End).
+
 #h1 Styling
 
-#p ScrollArea applies the following sub-styles: 
+#h2 Substyles
 <list>
 #p body: background and container styling.
 #p content: applied to the hosted content object.
 #p x: horizontal scrollbar.
-#p y: vertical scrollbar. 
+#p y: vertical scrollbar.
 </list>
 
 #p Example style block:
@@ -3276,37 +3435,49 @@ See also Bootstrap::Detail::SetStyle.
 #p 	y:
 #p 	{
 #p 		size: 32;
-#p 		bg: 
+#p 		bg:
 #p 		Fill(colour: 0,32),
 #p 		Bar(range: &range; region: &region; content: Border(colour: 0,64; corner: 4));
 #p 	};
 #p };
 </code>
 
+#h2 Bound properties
+
 #p The 'Bar' layer is particularly useful for scrollbar styling.
 #p By binding to 'range' and 'region' (published by the scrollbars), you can draw the visible $qtrackbar$q area that represents the current view region within the total content.
 
 
-#h1 Layout Behaviour
+#h1 Examples
 
-#p By default, ScrollArea applies kFlowY to its own flow.
-#p The flow direction determines how scrollbars are arranged.
+#h2 Scrolling display text
 
-<list>
-#p kFlowY: Y-bar floats over content (right side), X-bar appears inline at the bottom, reducing vertical content space.  
-#p kFlowX: Y-bar appears inline at the right (reducing width), X-bar floats over content at the bottom.  
-</list>
+#p When a report can grow taller than its panel, give the panel a viewport and let the text determine the content height. Scrollable creates the content child for you.
 
-#p The flow direction of the content (not the ViewPort itself) affects navigation behaviour (mouse wheel, keyboard PageUp/Down, Home/End).
+<code>
+#p auto report = GLX::AddInlineFlex(panel, New<GLX::Scrollable<GLX::Object>>());
+#p report->SetStyle(style[$qReport$q]);
+#p GLX::SetMultiLineText(report->GetContent(), lines);
+</code>
+<code>
+#p Report:
+#p {
+#p 	body: { clip: true; };
+#p 	content:
+#p 	{
+#p 		fg: Text(font: Regular; justify: top_left; autofit: y; overflow: wrap); //uses default binding value: &value
+#p 	};
+#p };
+</code>
 
-#h1 Tips & Tricks
+#p For a long caption that needs horizontal scrolling, use a single-line GLX::TextArea and call SetEditable(false).
+
+#h1 Related APIs
 <list>
 #p use Reveal to automatically scroll to particular region (see also List and VirtualList Reveal)
 #p use CreateListener to receive notifications on scrolling
 #p in your stylesheet, use fg: InnerShadow with the same colour of the content colour as a quick way to blend out content at the edges
-</list>
-
-";
+</list>";
 
 	Path: ["Reflex", "GLX", "ScrollArea"];
 
@@ -3342,36 +3513,47 @@ See also Bootstrap::Detail::SetStyle.
 
 102:
 {
-	@WString Description: "#p Sets a text property on the object for labels or value display.
-
-#p The default Text layer binding uses $q&value$q, so a simple label often only needs SetText plus a Text layer in the stylesheet.
+	@WString Description: "#p Use GLX::SetText to put a caption or value on any GLX::Object. A Text layer in its style draws that property. The object can be a button, a table cell or a plain object.
 
 <code>
-#p Label:
-#p {
-#p 	bg: Text(font: Regular; id: &value);
-#p };
-#p
-#p auto label = New<GLX::Object>();
-#p GLX::SetText(label, L$qHello$q);
+#p auto label = GLX::AddInline(parent, New<GLX::Object>());
+#p label->SetStyle(style[$qCaption$q]);
+#p GLX::SetText(label, L$qReady$q);
 </code>
 
-#p You can also attach multiple text properties to the same object and render them through multiple Text layers with matching ids.
+<code>
+#p Caption:
+#p {
+#p 	size: 120,28;
+#p 	fg: Text(font: Regular; justify: left; colour: 48); //uses default binding value: &value
+#p };
+</code>
+
+#p For fixed wording you can put value: $qReady$q directly in the Text layer. The default binding is value: &value, so you can omit it. To draw a second value on the same object, use a matching id in C++ and in the stylesheet.
 
 <code>
-#p MeterLabel:
-#p {
-#p 	size: 128,128;
-#p
-#p 	bg:
-#p 	Text(font: Regular; id: &title; anchor: top),
-#p 	Text(font: Regular; id: &value; anchor: bottom)
-#p };
-#p
-#p auto item = New<GLX::Object>();
 #p GLX::SetText(item, L$qGain$q, K32($qtitle$q));
-#p GLX::SetText(item, L$q-6.0 dB$q, K32($qvalue$q));
+#p GLX::SetText(item, L$q-6.0 dB$q);
 </code>
+<code>
+#p fg: Text(font: Regular; value: &title; justify: top),
+#p 	Text(font: Regular; justify: bottom); //uses default binding value: &value
+</code>
+
+#h1 Wrapping or explicit line breaks?
+
+#p A sentence can wrap across several rows as the window narrows. Keep using SetText and specify overflow: wrap on the Text layer. Add autofit: y if the object should grow taller as it wraps.
+#p If the data itself contains line breaks, use SetMultiLineText. SetText creates a single-line property when the id is new. Trying to store a newline in that property triggers a debug assertion.
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qSetMultiLineText$q]; text: $qDisplaying logical lines$q;
+</span>
+
+#h1 Editing
+
+#p For input fields, call field->SetText(...) on the GLX::TextArea widget. Its text belongs to the scrollable content child.
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qTextArea$q]; text: $qInput fields and placeholder styles$q;
+</span>
 ";
 
 	Path: ["Reflex", "GLX", "SetText"];
@@ -4018,82 +4200,64 @@ See also Bootstrap::Detail::SetStyle.
 
 149:
 {
-	@WString Description: "#p The Popup widget is a lightweight “click-to-open” menu control. When clicked, it opens a floating Menu anchored to the Popup's screen position (typically displayed underneath the widget if there is space, otherwise positioned to fit).
+	@WString Description: "#p Popup opens a floating menu anchored to a control. Use it for a choice or action list. For commands at the pointer, see OpenContextMenu.
 
-#p Popup is built around Menu: it opens a Menu instance and reuses Menu's item model, styling, and selection events.
+#h1 Basic usage
 
-#p See the GLX::Menu documentation for details on populating a menu (items, sub-menus etc) and handling selection events.
-
-<code>
-#p GLX::BindEvent(m_popup, GLX::Popup::kMenuOpen, [](GLX::Object & src, GLX::Event & e)
-#p {
-#p 	auto menu = GLX::GetMenu(e);	//get handle to Menu created by the Popup
-#p 
-#p 	GLX::BindClick(menu->AddItem(L$qOption 1$q), []()
-#p 	{
-#p 		//handle option
-#p 	});
-#p 
-#p 	return true;
-#p });
-</code>
-
-#h1 Opening behaviour
-
-#p When the Popup is clicked, it opens a Menu and then forwards the menu's Menu::kMenuOpen event to the Popup itself (emitting upward). This allows the Popup, or any of its parents, to intercept the open and populate the menu.
-
-#p Typical patterns:
-
-<list>
-#p Bind directly on the Popup (recommended for self-contained controls).
-#p Populate from a parent OnEvent override (recommended when you want parents to extend or override the menu, or share population code).
-</list>
-
-#p Example: populate from a parent handler
+#p In the parent's OnEvent, use GetMenu to recognise the open event and check which control raised it. This example uses a member m_length, a zero-based index updated by SetLength. The reset command has its own handler.
 
 <code>
-#p bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
+#p if (auto menu = GLX::GetMenu(e); menu && src == m_popup)
 #p {
-#p 	if (src == m_popup && e.id == GLX::Popup::kMenuOpen)
+#p 	constexpr WString::View lengths[] = { L$qHalf note$q, L$qQuarter note$q, L$qEighth note$q };
+#p 	REFLEX_LOOP(i, GetArraySize(lengths))
 #p 	{
-#p 		auto menu = GLX::GetMenu(e);
-#p 
-#p 		menu->AddItem(L$qParent option$q);
-#p 
-#p 		return true;	//typically trap to prevent ancestors adding items
+#p 		auto row = GLX::AddMenuOption(menu, lengths[i], m_length == i);
+#p 		GLX::BindClick(row, [this, i]() { SetLength(i); });
 #p 	}
-#p 
-#p 	return GLX::Object::OnEvent(src, e);
+#p 	menu->AddSeparator();
+#p 	GLX::BindClick(menu->AddItem(L$qReset$q), [this]() { SetLength(1); });
+#p 	return true;
 #p }
 </code>
 
+#h1 Behaviour
+
+#p Populate the menu on each open using the current model value. SetLength should update the model and refresh the trigger caption with GLX::SetText. For a menu consisting entirely of choices in model order, GLX::BindMenuSelect can replace individual click handlers.
+
+#h1 Events
+
+#p Popup forwards Menu::kMenuOpen. Handle it in the parent as above, or bind directly to Popup::kMenuOpen for a self-contained control. Return true once the menu is complete, or let the event propagate so a parent can add more items.
+
 #h1 Styling
 
-#p Popup itself is a widget (Object) that opens a Menu; menu styling is controlled via the Menu style schema. Define a menu sub-style that implements the Menu style schema.
+#h2 Substyles
 
-#p Assuming you have a 'menu' defined previously in your stylesheet, a typical Popup style might look like this:
+#p The trigger looks for a menu substyle. Define it locally or use @Alias menu to share a menu style. AddMenuOption uses menu.option, AddSeparator uses menu.separator and AddItem(label) uses menu.item. See Menu for the complete example, including folder and section.
+
+#h2 States
+
+#p The option's selected state controls the checkmark. Style the trigger's hover state separately from the menu rows.
+
+#h2 Bound properties
+
+#p Bind the trigger text to &value. The example assumes a shared menu style and a Medium font. The right indent leaves room for the arrow.
 
 <code>
 #p Popup:
 #p {
-#p 	color: 0;
-#p 	bg: Border(),Text(font: FontID; value: &value; indent: 16,8);	//&value set in code via GLX::SetText
-#p
-#p 	@Alias menu;   //re-use an existing 'menu' style
-#p }
+#p 	size: 156,34;
+#p 	bg: Fill(colour: 255; corner: 5), Border(colour: 188; corner: 5);
+#p 	fg:
+#p 	Text(font: Medium; indent: 12,0,32,0; justify: left; colour: 32), //uses default binding value: &value
+#p 	Align(position: right; indent: 12,0; size: 10,5; content: TriangleFill(direction: bottom; colour: 64));
+#p 	@Alias menu;
+#p };
 </code>
 
-#p As selecting a menu item will typically lead to a state change, the typical pattern is to display the current value in OnUpdate, for example:
+#h1 Related APIs
 
-<code>
-#p void ViewImpl::OnUpdate()
-#p {
-#p 	Key32 mode = app->GetMode();                //some state property
-#p 	
-#p 	GLX::SetText(m_popup, GetModeString(mode)); //GetModeString is some helper to stringify enum values
-#p }
-</code>
-";
+#p Menu, GetMenu, AddMenuOption and BindMenuSelect. See examples/Widgets/code/widgets/popup.cpp and examples/Widgets/resources/popup.glx.";
 
 	Path: ["Reflex", "GLX", "Popup"];
 
@@ -4102,9 +4266,15 @@ See also Bootstrap::Detail::SetStyle.
 
 150:
 {
-	@WString Description: "#p Split is a thin GLX::Object wrapper around SplitBehaviour for resizable split layouts.
-#p The public API stays intentionally small: you typically set, clear, or query the split size for child items and let the attached behaviour handle the interaction details.
-";
+	@WString Description: "#p Split attaches SplitBehaviour to an object so the user can resize adjacent regions.
+
+#h1 Basic usage
+
+#p Arrange the children in flow order and use SetSplitSize to give a child an initial size. GetSplitSize reads it back. ClearSplitSize removes that override.
+
+#h1 Related APIs
+
+#p To add the same interaction to an existing container, attach a SplitBehaviour directly. See the description panel in examples/Widgets/code/view.cpp.";
 
 	Path: ["Reflex", "GLX", "Split"];
 
@@ -4232,35 +4402,41 @@ See also Bootstrap::Detail::SetStyle.
 
 #p TabGroup uses a GLX::Selector as its body and populates the form header with tab buttons. Selecting a tab activates the corresponding panel in the underlying selector.
 
+#h1 Basic usage
+
 #p Panels are added with 'AddPanel(label, content, style_id, tab_style_id)'. The 'style_id' is applied to the panel in the selector body, and the 'tab_style_id' is applied to the corresponding tab in the header.
 
 #p By default, tabs use the header > tab style, and panels use the body > content style.
 
-#h2 Behaviour
+#h1 Behaviour
 
 #p Clicking a tab selects the matching panel.
 #p Keyboard navigation is also supported: Tab moves to the next tab and shift+Tab moves to the previous.
 #p The underlying selector can animate panel changes by setting the body > animate property to true.
 
-#h2 Events
+#h1 Events
 
 #p TabGroup does not define any custom event IDs of its own.
 #p Selection is driven by the underlying GLX::Selector, and TabGroup forwards the selector's panel-selection notification.
 #p To observe selection changes, either listen on the selector returned by 'GetSelector()', or handle 'GLX::Selector::kSelectPanel' on the TabGroup itself.
 
-#h2 Styling
+#h1 Styling
 
-#p Extends the Form style schema.
+#h2 Substyles
+
+#p TabGroup extends the Form style schema.
 
 <list>
 #p header: extended with a 'tab' style entry used as the default tab style, plus an align_content property (align_content: [near|far|center|fit];)
 #p body: applied to the Selector body
 </list>
 
+#h2 Style properties
+
 #p The header > align_content property controls how tabs are positioned in the header, via the standard orientation keys (near|far|center|fit)
 
 <code>
-#p TabGroup
+#p TabGroup:
 #p {
 #p 	header:
 #p 	{
@@ -4268,6 +4444,8 @@ See also Bootstrap::Detail::SetStyle.
 #p 	};
 #p };
 </code>
+
+#h1 Examples
 
 #p In the simple case, all tabs use the same 'header > tab' style and all panels use 'body > content'.
 
@@ -4288,20 +4466,20 @@ See also Bootstrap::Detail::SetStyle.
 #p 			transition: 0.25;
 #p
 #p 			bg:
-#p 			Text(indent: 8,4; font: Medium; value: &value; colour: kTextColour)
+#p 			Text(indent: 8,4; font: Medium; colour: kTextColour) //uses default binding value: &value
 #p
 #p 			@State hover:
 #p 			{
 #p 				bg:
 #p 				Fill(indent: 2,4; colour: 240,128; corner: 4),
-#p 				Text(indent: 8,4; font: Medium; value: &value; colour: 0)
+#p 				Text(indent: 8,4; font: Medium; colour: 0) //uses default binding value: &value
 #p 			};
 #p
 #p 			@State selected:
 #p 			{
 #p 				bg:
 #p 				Fill(indent: 2,4; colour: 240; corner: 4),
-#p 				Text(indent: 8,4; font: Medium; value: &value; colour: 0)
+#p 				Text(indent: 8,4; font: Medium; colour: 0) //uses default binding value: &value
 #p 			};
 #p 		};
 #p 	};
@@ -4344,7 +4522,7 @@ See also Bootstrap::Detail::SetStyle.
 #p
 #p 			bg:
 #p 			Image(source: TabIcons > overview; fit: contain; anchor: top; indent: 8,0; colour: 96),
-#p 			Text(font: Medium; value: &value; anchor: bottom; colour: 96)
+#p 			Text(font: Medium; anchor: bottom; colour: 96) //uses default binding value: &value
 #p 		};
 #p
 #p 		LogsTab:
@@ -4353,7 +4531,7 @@ See also Bootstrap::Detail::SetStyle.
 #p
 #p 			bg:
 #p 			Image(source: TabIcons > logs; fit: contain; anchor: left; indent: 8,0; colour: 96),
-#p 			Text(indent: 30,4; font: Medium; value: &value; colour: 96)
+#p 			Text(indent: 30,4; font: Medium; colour: 96) //uses default binding value: &value
 #p 		};
 #p
 #p 		SettingsTab:
@@ -4362,7 +4540,7 @@ See also Bootstrap::Detail::SetStyle.
 #p
 #p 			bg:
 #p 			Image(source: TabIcons > settings; fit: contain; anchor: left; indent: 8,0; colour: 96),
-#p 			Text(indent: 30,4; font: Medium; value: &value; colour: 96)
+#p 			Text(indent: 30,4; font: Medium; colour: 96) //uses default binding value: &value
 #p 		};
 #p 	};
 #p
@@ -4727,9 +4905,34 @@ See also Bootstrap::Detail::SetStyle.
 
 185:
 {
-	@WString Description: "#p RotarySlider is the base numeric drag control used by knob-like widgets such as DragEdit.
-#p It exposes krange and kvalue properties, emits transaction-style updates while dragging, supports keyboard stepping, and provides built-in reset behaviour via right click or double click when those actions are not otherwise handled.
-";
+	@WString Description: "#p RotarySlider is a numeric drag control. Its display can be a dial, a bitmap strip or a linear indicator.
+
+#h1 Basic usage
+
+<code>
+#p m_dial.SetRange(0.0f, 1.0f, 0.0f);
+#p m_dial.SetDefault(0.5f);
+#p m_dial.SetValue(0.5f);
+#p GLX::AttachRotaryDisplayPropertiesDelegate(m_dial);
+</code>
+
+#h1 Behaviour
+
+#p The control supports keyboard stepping. A right click or double click resets to the default when the action is otherwise unhandled.
+
+#h1 Events
+
+#p Handle GLX::kTransaction and inspect GLX::GetTransactionStage(e) to distinguish the beginning, updates and completion of an edit. Read the current number with GetValue().
+
+#h1 Styling
+
+#h2 Bound properties
+
+#p The control exposes range and value. AttachRotaryDisplayPropertiesDelegate supplies &sweep for a Circle layer and &indicator for a Rotate layer. Use Circle for a stroked arc and CircleFill for a solid indicator dot.
+
+#h1 Examples
+
+#p See examples/Widgets/code/widgets/rotary_slider.cpp and examples/Widgets/resources/rotary_slider.glx for rotary, bitmap and linear displays.";
 
 	Path: ["Reflex", "GLX", "RotarySlider"];
 
@@ -5512,7 +5715,28 @@ See also Bootstrap::Detail::SetStyle.
 
 221:
 {
-	@WString Description: "#p Emits a $qTransaction$q event, see GLX::kTransaction.";
+	@WString Description: "#p RangeBar lets a user move a region within a larger extent and optionally resize it.
+
+#h1 Basic usage
+
+<code>
+#p m_bar.SetRange(100.0f, { 25.0f, 25.0f });
+#p m_bar.EnableResize(true);
+</code>
+
+#h1 Events
+
+#p Handle GLX::kTransaction to read the requested region and apply constraints before accepting it with SetRange. Handle RangeBar::kJump for clicks outside the region.
+
+#h1 Styling
+
+#h2 Bound properties
+
+#p The Bar layer uses &range and &region. Its content draws the movable part. Bind min_size to &min_size to reflect the bar's minimum size.
+
+#h1 Examples
+
+#p The RangeBar tab in examples/Widgets demonstrates snapping, constraints, inversion and vertical flow.";
 
 	Path: ["Reflex", "GLX", "RangeBar"];
 
@@ -5647,7 +5871,7 @@ See also Bootstrap::Detail::SetStyle.
 
 227:
 {
-	@WString Description: "#p Clears the text property used by the object.";
+	@WString Description: "#p Empties the text at the given id and clears the object's used state. The property keeps its original single-line or multiline mode. For an input field, use field->ClearText() to clear its content.";
 
 	Path: ["Reflex", "GLX", "ClearText"];
 
@@ -5680,10 +5904,26 @@ See also Bootstrap::Detail::SetStyle.
 230:
 {
 	@WString Description: "#p VirtualList is the large-data counterpart to List.
+#h1 Behaviour
+
 #p Instead of owning one child object per row, it materialises only the currently visible items and repopulates them through a callback as the viewport moves. Selection is tracked separately and re-applied when rows come back into view.
 #p This makes it a better fit for long or dynamic datasets, but note that GetItem only returns objects that are currently visible.
+#h1 Events
+
+#p VirtualList uses the selection and navigation events of AbstractList. An index identifies a position in the current ordering. For an edit or menu action that can outlive a sort or refresh, remember the record ID. When reusing a visible row, refresh its identity, values, style and selection together. See examples/Table Editor/code/view.cpp.
+
+#h1 Styling
+
+#h2 Substyles
+
+#p The populate callback receives the item style. Apply it to the row objects as they become visible.
+
+#h2 Style properties
+
 #p Set `grid: true;` in the VirtualList style to lay out items in a grid. Y flow is the default and fills each column from top to bottom, scrolling horizontally. X flow fills each row from left to right, scrolling vertically. `item: { size: 120,44; };` sets the cell dimensions. Extra space stays empty at the end of each column or row. If the available space along the flow axis is smaller than one cell, the cell shrinks to fit.
 #p The arrow keys move to adjacent cells. In Y flow, a resize that changes the number of rows updates the scroll width on the next layout pass. A separate X-synced viewport in a fixed-height scrollbar strip keeps the grid height independent of the scrollbar's visibility.
+
+#h1 Examples
 
 <code>
 #p auto scroller = New<GLX::ScrollArea>();
@@ -5699,8 +5939,7 @@ See also Bootstrap::Detail::SetStyle.
 #p });
 #p
 #p virtual_list->SetNumItem(1000);
-</code>
-";
+</code>";
 
 	Path: ["Reflex", "GLX", "VirtualList"];
 
@@ -5878,6 +6117,16 @@ See also Bootstrap::Detail::SetStyle.
 
 241:
 {
+	@WString Description: "#p AbstractViewBar is the common interface for viewport bars. Use RangeBar for a draggable region.
+
+#h1 Behaviour
+
+#p SetRange supplies the total extent and visible region. GetRange returns both together. SetMinSize sets the minimum bar size.
+
+#h1 Events
+
+#p The bar can request a jump with kJump or an edit with GLX::kTransaction. See RangeBar for handling and styling.";
+
 	Path: ["Reflex", "GLX", "AbstractViewBar"];
 
 	Module: ["Reflex", "GLX", "Widgets"];
@@ -5930,6 +6179,8 @@ See also Bootstrap::Detail::SetStyle.
 #p Flush(value) reads the latest queued value and advances read position to write position, effectively dropping older pending entries.
 
 #p Flush() clears all pending entries without returning a value.
+
+#p For a live display, queue owned samples or frames instead of pointers into a host buffer that will be reused. Decide what to do if Push fails. Dropping an obsolete display frame may be acceptable. For a waveform history, consume intervals in order with Pop so that Flush does not discard part of the trace.
 
 #h2 Usage Example
 
@@ -6022,9 +6273,25 @@ See also Bootstrap::Detail::SetStyle.
 
 251:
 {
-	@WString Description: "#p Selector is a one-panel-at-a-time content switcher.
-#p Panels are registered up front, then SelectPanel swaps the active content and emits a selection event with both the selected item and index. Depending on style, the content swap can be animated.
-#p EnableContentAutoFit is useful when the selected panel should determine the container size from its real content rather than from style constraints alone.";
+	@WString Description: "#p Selector displays one of a set of registered panels. TabGroup uses it to switch tab contents.
+
+#h1 Basic usage
+
+#p Register each child with AddPanel and call SelectPanel with its zero-based index. Use EnableContentAutoFit when the selected panel should contribute its content size to the container.
+
+#h1 Events
+
+#p Handle Selector::kSelectPanel and use GLX::GetIndex(e) and GLX::GetItem(e) for the selected panel.
+
+#h1 Styling
+
+#h2 Substyles
+
+#p Panels use content by default. Pass a style ID to AddPanel for a particular panel.
+
+#h2 Style properties
+
+#p Set animate: true on the selector to animate panel changes.";
 
 	Path: ["Reflex", "GLX", "Selector"];
 
@@ -6163,9 +6430,13 @@ See also Bootstrap::Detail::SetStyle.
 {
 	@WString Description: "#p Simple non-interactive container widget composed of two sub-objects: header and body.
 
+#h1 Behaviour
+
 #p The header is laid out inline, followed by the body with inline-flex. The default layout direction is vertical (GLX::kFlowY).
 
-#h2 Styling
+#h1 Styling
+
+#h2 Substyles
 
 #p Applies the header style block to the header object and the body style block to the body object.
 
@@ -6186,8 +6457,7 @@ See also Bootstrap::Detail::SetStyle.
 #p 		bg_colour: 0,255,0;
 #p 	};
 #p }
-</code>
-";
+</code>";
 
 	Path: ["Reflex", "GLX", "Form"];
 
@@ -6197,8 +6467,19 @@ See also Bootstrap::Detail::SetStyle.
 258:
 {
 	@WString Description: "#p List is the concrete child-backed implementation of AbstractList.
-#p Selection is reflected directly through each child item's selected state, and it also adds optional drag-reordering through the ListReorder transaction event sequence.
 #p Use it when you already have concrete child objects for each row and want the list to manage selection, reveal, focus, and reorder interaction.
+
+#h1 Events
+
+#p List inherits AbstractList's selection and navigation events. Optional drag reordering uses the ListReorder transaction sequence.
+
+#h1 Styling
+
+#h2 States
+
+#p Each child reflects the selected state. Apply the row style to each child when creating it.
+
+#h1 Examples
 
 <code>
 #p auto scroller = New<GLX::ScrollArea>();
@@ -6209,8 +6490,7 @@ See also Bootstrap::Detail::SetStyle.
 #p {
 #p 	GLX::AddInline(*list, New<GLX::Label>(ToWString(i)));
 #p }
-</code>
-";
+</code>";
 
 	Path: ["Reflex", "GLX", "List"];
 
@@ -6219,131 +6499,146 @@ See also Bootstrap::Detail::SetStyle.
 
 259:
 {
-	@WString Description: "#p The Menu widget provides a standard floating popup menu, typically used for context menus and drop-down menus.
-#p It is built on top of ScrollArea, so it supports a single scrollable content region and automatically shows scrollbars when needed.
+	@WString Description: "#p Menu displays actions, choices and nested menus. Use GLX::Popup for a control that opens an anchored menu. Use GLX::OpenContextMenu for commands at the pointer.
 
-#p Menus are typically not opened directly. For most cases, use OpenContextMenu which attaches the menu to the window foreground (always-on-top) and triggers a MenuOpen event to allow menu population by the target object and its parents.
+#h1 Basic usage
 
-#p Alternatively, use the Popup widget for simple option-enumeration widgets.
+#p This handler opens a context menu on right-click. The root mixes a heading, a submenu, a separator and an action. The submenu contains only choices. Here m_meter is a zero-based index into the three time signatures.
 
 <code>
-#p auto menu = GLX::OpenContextMenu(*this);
-#p 
-#p GLX::BindClick(menu->AddItem(L$qOption 1$q), []()
+#p if (GLX::IsRightClick(e))
 #p {
-#p 	//handle option
-#p });
-#p 
-#p menu->AddSeparator();
-#p 
-#p auto sub = menu->AddSubMenu(L$qMore$q);
-#p GLX::BindClick(sub->AddItem(L$qOption 2$q), [](){});
+#p 	auto menu = GLX::OpenContextMenu(*this);
+#p 	GLX::AddMenuSection(menu, L$qMetronome$q);
+#p 	auto sub = menu->AddSubMenu(L$qTime signature$q);
+#p 	GLX::AddMenuOption(sub, L$q3/4$q, m_meter == 0);
+#p 	GLX::AddMenuOption(sub, L$q4/4$q, m_meter == 1);
+#p 	GLX::AddMenuOption(sub, L$q6/8$q, m_meter == 2);
+#p 	GLX::BindMenuSelect(sub, [this](UInt index)
+#p 	{
+#p 		m_meter = index;
+#p 		Update();
+#p 	});
+#p 	menu->AddSeparator();
+#p 	GLX::BindClick(menu->AddItem(L$qReset$q), [this]()
+#p 	{
+#p 		m_meter = 1;
+#p 		Update();
+#p 	});
+#p 	return true;
+#p }
 </code>
 
----
+#h1 Behaviour
 
-#h1 Styling
+#p AddSubMenu(label) returns the child Menu. Populate it directly and bind its selection handler there. Hovering over the folder opens the next level. The arrow keys navigate the menu, Enter activates the focused entry and Escape dismisses the current level.
+#p Section headings and separators are non-selectable. Trailing separators are removed on attachment. For a custom row, pass a styled object to AddItem, AddSeparator or AddSubMenu. These overloads use the object you supply.
 
-#p Menu inherits ScrollArea, so implements the same style-schema (body, content, x, y).  Additionally, Menu applies item styles by applying these ids:
+#h1 Events
+
+#p Menu::kMenuOpen lets a control or its parents populate a menu when it opens. You can either populate the result of OpenContextMenu immediately as above or handle the open event. Adding the same rows in both places duplicates them.
+#p The menu-open event starts at the popup or the source passed to OpenContextMenu. After adding rows, return false to let the parent append its own rows to the same menu. Return true to stop propagation. The return value of the original right-click handler only affects the pointer event.
+#p In the Menu tab of examples/Widgets, the popup adds a time signature submenu, the panel adds tempo choices and the outer area adds Reset. Right-clicking the panel starts the event there, so the menu includes tempo choices and Reset. See examples/Widgets/code/widgets/menu.cpp.
+#p When several objects share a handler, pass a context key to OpenContextMenu and match it with GetMenu.
+
+<code>
+#p if (GLX::IsRightClick(e))
+#p {
+#p 	GLX::OpenContextMenu(*this, K32($qedit$q));
+#p 	return true;
+#p }
+#p if (auto menu = GLX::GetMenu(e, K32($qedit$q)))
+#p {
+#p 	GLX::BindClick(menu->AddItem(L$qClear$q), [this]() { ClearSelection(); });
+#p 	return true;
+#p }
+</code>
+
+#p Choose one selection pattern for the rows you handle.
 <list>
-#p item: applied to items added via AddItem(label).
-#p separator: applied to separators added via AddSeparator().
-#p folder: applied to submenu “folder” items added via AddSubMenu(label). 
+#p BindClick on the returned row is convenient for independent commands or menus that mix actions and choices.
+#p BindMenuSelect on a menu passes the zero-based position within that menu. All rows count, including section headings, separators and folders. Use a direct enumeration index only when the row order matches the enumeration.
+#p Menu::kMenuSelect supplies the row object as well as its index. Use this for custom item properties.
 </list>
 
-# Example style
 <code>
-#p menu:
+#p GLX::BindEvent(menu, GLX::Menu::kMenuSelect, [](GLX::Object &, GLX::Event & e)
 #p {
-#p 	size: 256,0;	//min width
-#p 	
-#p 	bg: Shadow(width: 16; indent: -8; color: 0,32),Fill(corner: 4);
-#p 	
-#p 	content:
-#p 	{
-#p 		padding: 4;
-#p 	};
-#p 
-#p 	item: 
-#p 	{
-#p 		bg: Text(font: MyFont; value: &value; indent: 8,4; color: 0);
-#p 	};
-#p 
-#p 	//y: see ScrollArea
-#p };
-</code>
----
-
-#h1 Opening Menus
-
-#p Typically use OpenContextMenu to create and attach a menu instance.
-
-#p When the menu is attached, the menu emits Menu::kMenuOpen on src, with the created menu stored as an event property. This allows src and its parents to intercept the open and add items.
-
-#p To fully support context-menus created on child objects, populate the menu in a seperate handler from creation, e.g:
-
-<code>
-#p bool SubView::OnEvent(GLX::Object & src, GLX::Event & e)
-#p {
-#p 	if (e.id == GLX::kMouseDown && (GLX::GetClickFlags(e) & GLX::kClickFlagRmb))
-#p 	{
-#p 		GLX::OpenContextMenu(*this);
-#p 		return true;
-#p 	}
-#p 	else if (auto menu = GLX::GetMenu(e)) //e.id == Menu::kMenuOpen, reads $qmenu$q property
-#p 	{
-#p 		GLX::BindClick(menu->AddItem(L$qOption 1$q), []()
-#p 		{
-#p 			//handle option
-#p 		});
-#p 
-#p 		//return true; //optional: trap to prevent parents adding items
-#p 	}
-#p 
-#p 	return GLX::Object::OnEvent(src, e);
-#p }
-</code>
-
-#p If you don't need to support interception of menus from child objects, you can open and populate together:
-
-<code>
-#p bool SubView::OnEvent(GLX::Object & src, GLX::Event & e)
-#p {
-#p 	if (GLX::IsRightClick(e))	//helper
-#p 	{
-#p 		auto menu = GLX::OpenContextMenu(*this);
-#p 
-#p 		GLX::BindClick(menu->AddItem(L$qOption 1$q), []()
-#p 		{
-#p 			//handle option
-#p 		});
-#p 
-#p 		return true;
-#p 	}
-#p 
-#p 	return GLX::Object::OnEvent(src, e);
-#p }
-</code>
-
-#h1 Handling selection
-
-#p Binding a click handler on every item (BindClick) is often convenient, but for some cases you may prefer a unified handler. 
-#p Menu emits Menu::kMenuSelect whenever an item is selected, allowing you to handle all selections in one place. This is useful for large menus, or for simple option/enumeration menus where you only need the selected index.
-
-#p In this case, use the GetIndex and GetItem helpers to read the index and source item properties from the event: 
-
-<code>
-#p GLX::BindEvent(menu, GLX::kMenuSelect, [](GLX::Object & src, GLX::Event & e)
-#p {
-#p 	UInt idx = GLX::GetIndex(e);
+#p 	auto index = GLX::GetIndex(e);
 #p 	auto item = GLX::GetItem(e);
-#p 
-#p 	//handle selection (idx / item)
+#p 	// Read the selected row's properties here.
 #p 	return true;
 #p });
 </code>
 
-";
+#h1 Styling
+
+#h2 Substyles
+
+#p Menu inherits the body, content, x and y substyles of ScrollArea. Define row styles inside the menu style used by the opener. The method that creates a row determines its substyle.
+<list>
+#p item, used by AddItem(label) for an ordinary command.
+#p option, used by GLX::AddMenuOption(menu, label, selected) for a choice.
+#p separator, used by AddSeparator() for a non-interactive divider.
+#p section, used by GLX::AddMenuSection(menu, label) for a heading.
+#p folder, used by AddSubMenu(label) for the row that opens another menu.
+</list>
+#p If a menu opens with blank rows, check the debug log for GLX::style_not_found. AddMenuOption looks for option by default. Define option with inherit: item to share the base styling, or pass K32($qitem$q) as the fourth argument to use item directly. AddMenuSection accepts a custom substyle id as its third argument.
+
+#h2 States
+
+#p Use hover and focused for pointer and keyboard feedback. AddMenuOption sets selected from its argument. Draw the checkmark in the selected state and supply the current selection each time the menu opens. The submenu created by AddSubMenu(label) reuses its parent's menu style and activates the sub state.
+
+#h2 Bound properties
+
+#p Labelled rows provide &value for the Text layer. A menu style must provide the visual layers for its rows, including any arrow or selection marker.
+
+#h1 Examples
+
+#p The style below uses the Medium font from examples/Widgets/resources/common.glx. Spacing uses Reflex order. The larger left indent reserves room for the checkmark.
+
+<code>
+#p menu:
+#p {
+#p 	padding: 4;
+#p 	render: x4;
+#p 	render_pad: 12;
+#p 	bg: Shadow(blur: 8; colour: 0,64; corner: 6), Fill(colour: 255; corner: 6);
+#p 	item:
+#p 	{
+#p 		size: 156,28;
+#p 		fg: Text(font: Medium; indent: 24,4,20,4; justify: left; colour: 32); //uses default binding value: &value
+#p 		@State hover: { bg_colour: 235; };
+#p 		@State focused: { bg: Border(colour: 70,130,190; corner: 3); };
+#p 	};
+#p 	option:
+#p 	{
+#p 		inherit: item;
+#p 		@State selected:
+#p 		{
+#p 			fg:
+#p 			Text(font: Medium; indent: 24,4,20,4; justify: left; colour: 32), //uses default binding value: &value
+#p 			Align(position: left; indent: 6,0; size: 12,9; content:
+#p 				Path(normalized: true; points: [0,0.5, 0.35,1, 1,0]; width: 2; colour: 24,112,180));
+#p 		};
+#p 	};
+#p 	separator: { size: 0,9; bg: Fill(indent: 8,4; colour: 218); };
+#p 	section: { fg: Text(font: Medium; indent: 8,5; colour: 104); }; //uses default binding value: &value
+#p 	folder:
+#p 	{
+#p 		inherit: item;
+#p 		fg:
+#p 		Text(font: Medium; indent: 24,4,20,4; justify: left; colour: 32), //uses default binding value: &value
+#p 		Align(position: right; indent: 8,0; size: 6,8; content: TriangleFill(direction: right; colour: 64));
+#p 	};
+#p };
+</code>
+
+#p See the Popup and Menu tabs in examples/Widgets for working examples that share one menu style.
+
+#h1 Related APIs
+
+#p Popup, OpenContextMenu, CloseContextMenu, GetMenu, GetMenuContext, AddMenuOption, AddMenuSection and BindMenuSelect.";
 
 	Path: ["Reflex", "GLX", "Menu"];
 
@@ -6415,6 +6710,22 @@ See also Bootstrap::Detail::SetStyle.
 
 265:
 {
+	@WString Description: "#p AbstractViewPort hosts a single content object and manages the visible region. Use ScrollArea for scrolling or ZoomArea when the scale also changes.
+
+#h1 Basic usage
+
+#p Assign the child with SetContent. Read the visible rectangle through coordinates->GetView(). Reveal scrolls a requested region into view. EnableViewBars controls the horizontal and vertical bars.
+
+#h1 Events
+
+#p Retain the listener returned by CreateListener for as long as you need notifications about changes to the visible region.
+
+#h1 Styling
+
+#h2 Substyles
+
+#p Use body for the viewport, content for its child and x and y for the bars. SetContent accepts a different style ID for the child. See ScrollArea for a stylesheet example.";
+
 	Path: ["Reflex", "GLX", "AbstractViewPort"];
 
 	Module: ["Reflex", "GLX", "Widgets"];
@@ -6445,70 +6756,104 @@ See also Bootstrap::Detail::SetStyle.
 
 269:
 {
-	@WString Description: "#p TextArea is an editable text control for both single-line fields and multi-line text areas.
-#p Use the default single-line mode for editable labels, search bars, and form inputs, or enable multi-line mode for larger text editing surfaces.
-#p It exposes ClearText, SetText, and GetText methods, and the constructor's multi_line flag changes both text flow and scrolling setup from the start.
+	@WString Description: "#p For most captions and value displays, GLX::Label is enough. If the text belongs to an existing object, such as a button, you can draw it directly with a Text layer.
 
-#h1 Single-line fields
+#p Use GLX::TextArea when the text may exceed the available space and the user needs to scroll. A search field can scroll horizontally as the user types, while a notes editor can scroll through a document. TextArea inherits ScrollArea and keeps the caret in view during editing.
 
-#p For editable labels and form fields, create the control as single-line and opt it into focus handling:
+#p By default, TextArea is an editable single-line field. Pass true to the constructor for multiline text. For temporary editing of an existing table cell, see examples/Table Editor.
+#h1 Basic usage
+
+#h2 Scrolling without editing
 
 <code>
-#p auto field = New<GLX::TextArea>();
-#p field->SetStyle(style[$qTextEdit$q]);
+#p auto report = GLX::AddInlineFlex(panel, New<GLX::TextArea>(true));
+#p report->SetEditable(false);
+#p report->SetStyle(style[$qReport$q]);
+#p report->SetText(message);
 </code>
 
-#p build/tools/ReflexProjectCreator is a useful reference for single-line usage.
+#p SetEditable(false) keeps scrolling and programmatic updates available. The content uses its idle Text layer. Selection and copying require the editing behaviour and are unavailable while editing is disabled.
+#p Disabling a focused editor ends the edit through normal focus loss. Call SetEditable(true) to allow editing again.
 
-#p The key styling detail is that TextArea inherits ScrollArea, so that it has built-in scrolling, can be styled with scrollbars or navigation buttons, and automatically scrolls the visible text to follow the input caret.
-#p Because it is a ScrollArea, the editable text lives in the scrollable content child rather than on the outer frame. The outer style usually provides border, padding, background, or label chrome, while the content sub-style provides the idle Text layer and the active TextEdit layer.
-#p To understand the full style schema, also see the ScrollArea base class documentation.
+#h1 Styling
+
+#h2 Substyles
+
+#p The C++ widget owns the viewport and content child. Its SetText, ClearText and GetText methods operate on that child. The stylesheet TextEdit layer draws the editable value, selection and caret while TextEditBehaviour handles input. Put the layer in the content style. Use the outer style for the frame and scrollbars.
 
 <code>
-#p TextEdit:
+#p auto field = GLX::AddInline(form, New<GLX::TextArea>());
+#p field->SetStyle(style[$qNameField$q]);
+#p field->SetText(name);
+</code>
+
+#h2 States
+
+#p The content child uses active during editing and used for a nonempty value.
+
+#h2 Bound properties
+
+#p The Text and TextEdit layers can both read &value. A separate property such as &hint can supply placeholder text.
+
+#h1 Examples
+
+#h2 A placeholder that remains visible on focus
+
+#p The hint is a separate Text layer. Only the actual value is bound to &value, so GetText() returns an empty string while the hint is visible. The widget updates the used and active states as the value and editing state change. No timer is needed.
+
+<code>
+#p NameField:
 #p {
+#p 	size: 240,32;
 #p 	content:
 #p 	{
+#p 		bg: Text(font: Regular; indent: 8,2; justify: left; colour: 144; value: $qEnter name$q);
+#p
 #p 		@State used:
 #p 		{
-#p 			bg: Text(font: Medium; indent: 8,2; justify: left; colour: 64; value: &value);
+#p 			bg: Text(font: Regular; indent: 8,2; justify: left; colour: 32);
 #p 		};
 #p
 #p 		@State active:
 #p 		{
-#p 			bg: TextEdit(font: Medium; value: &value; indent: 8,2; justify: left; colour: 64);
-#p 		};
+#p 			bg:
+#p 			Text(font: Regular; indent: 8,2; justify: left; colour: 144; value: $qEnter name$q),
+#p 			TextEdit(font: Regular; indent: 8,2; justify: left; colour: 32);
 #p
-#p 		bg: Text(font: Medium; indent: 8,2; justify: left; colour: 160; value: $qEnter Value$q);
+#p 			@State used:
+#p 			{
+#p 				bg: TextEdit(font: Regular; indent: 8,2; justify: left; colour: 32);
+#p 			};
+#p 		};
 #p 	};
 #p };
 </code>
 
-<warn>
-#p It is neccesary to put the TextEdit layer on the content, not the containing style itself.  Additional Text on the container is valid however, for secondary label etc.
-</warn>
+#p The last matching sibling state wins. Declare active after used so editing always gets the TextEdit layer. Nest used inside active to remove the hint as soon as the user types. Clearing the field brings it back. To hide the hint on focus instead, use just the TextEdit layer in active and omit its nested used state.
+#p For a dynamic hint, replace both literals with value: &hint and set the hint property on the content child. Set the field value last because GLX::SetText updates the object's used state for whichever id it writes.
 
-#h2 Tab Navigation
+<code>
+#p GLX::SetText(field->GetContent(), hint, K32($qhint$q));
+#p field->SetText(name);
+</code>
 
-#p For tabbed navigation, leverage the 'focusable' extension.  This is especially useful in multi-input dialogs and forms, see the ProjectCreator for working example. 
+#h2 Tab navigation
+
 <code>
 #p Data::SetBool(m_name, GLX::kfocusable, true);
 #p Data::SetBool(m_address, GLX::kfocusable, true);
 #p GLX::EnableTabNavigation(m_form);
 </code>
 
-#h1 Multi-line fields
-
-#p For multi-line editing, construct the control with multi_line enabled:
+#h2 Multiline editing
 
 <code>
-#p auto textarea = New<GLX::TextArea>(true);
-#p textarea->SetStyle(style[$qTextArea$q]);
+#p auto editor = GLX::AddInlineFlex(parent, New<GLX::TextArea>(true));
+#p editor->SetStyle(style[$qNotesField$q]);
+#p editor->SetText(note);
 </code>
 
-#p In the multi-line case the same ScrollArea styling model still applies, but the content typically uses top-left justification, multi-line spacing, and a larger vertical layout.
-#p The examples/Notes app is a useful example.
-";
+#p The constructor chooses the text mode. Use the same member SetText for both modes. For a document, use justify: top_left and matching font, indent and line_space on the idle Text and active TextEdit layers. See examples/Notes for a complete editor with scrollbars.";
 
 	Path: ["Reflex", "GLX", "TextArea"];
 
@@ -6637,9 +6982,22 @@ See also Bootstrap::Detail::SetStyle.
 
 273:
 {
-	@WString Description: "#p Attaches a Menu widget to the window foreground.
+	@WString Description: "#p Opens a context menu at the pointer in the foreground of the source object's window. A new request closes the previous context menu. Use the returned menu to add rows immediately, or populate it from the open event.
 
-#p See Menu for more details.";
+#h1 Basic usage
+
+<code>
+#p auto menu = GLX::OpenContextMenu(*this);
+#p GLX::BindClick(menu->AddItem(L$qReset$q), [this]() { Reset(); });
+</code>
+
+#h1 Behaviour
+
+#p The src argument supplies the window and style lookup starting point. The optional context key identifies the request to GetMenu(e, context) and defaults to kNullKey. The optional style key defaults to menu. It selects the whole menu style, including its row substyles.
+
+#h1 Related APIs
+
+#p See Menu for a cascading example, Popup for an anchored menu and CloseContextMenu for dismissal.";
 
 	Path: ["Reflex", "GLX", "OpenContextMenu"];
 
@@ -7382,9 +7740,12 @@ See also Bootstrap::Detail::SetStyle.
 331:
 {
 	@WString Description: "#p AbstractList is the shared selection and navigation base for list-like widgets.
+#h1 Behaviour
+
 #p It handles click, double-click, drag-start, keyboard navigation, Ctrl+A / Ctrl+D selection helpers, and Delete / Backspace remove requests, while derived classes provide item storage and visual updates.
-#p The key events to know are ListSelect, ListLoad, ListStartDrag, and ListRequestRemove. Selection mode can be single, multi, or toggle.
-";
+#h1 Events
+
+#p The key events to know are ListSelect, ListLoad, ListStartDrag, and ListRequestRemove. Selection mode can be single, multi, or toggle.";
 
 	Path: ["Reflex", "GLX", "AbstractList"];
 
@@ -7393,6 +7754,12 @@ See also Bootstrap::Detail::SetStyle.
 
 332:
 {
+	@WString Description: "#p Dismisses the current context menu if one is open. Selecting a command normally closes the menu automatically. Use CloseContextMenu for explicit dismissal, for example before removing the view that opened it.
+
+#h1 Related APIs
+
+#p OpenContextMenu, Menu.";
+
 	Path: ["Reflex", "GLX", "CloseContextMenu"];
 
 	Module: ["Reflex", "GLX", "Widgets"];
@@ -7457,7 +7824,7 @@ See also Bootstrap::Detail::SetStyle.
 
 #p Other state changes that already imply a visual refresh, such as Update(), Realign(), and related layout-reaccommodation paths, also schedule a redraw.
 
-#p For animated content, a typical pattern is to trigger redraws from OnClock(Float):
+#p For a continuous animation that advances on every tick, request a redraw from OnClock. For a display driven by incoming data, call Redraw() only when the displayed data changes.
 
 <code>
 #p void MyView::OnClock(Float dt)
@@ -7465,6 +7832,18 @@ See also Bootstrap::Detail::SetStyle.
 #p 	Redraw();
 #p }
 </code>
+
+#h2 What changes together?
+
+#p A waveform depends on samples, zoom and drawing size. A playhead depends on playback position and the time scale. Put them on separate objects so moving the playhead can reuse the waveform geometry. A shared render surface may still need repainting every frame. See Choosing which objects to group in
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qStyling$q]; text: $qStyling$q;
+</span>
+
+#p For large point arrays, prepare the data separately from creating renderer resources.
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qThreads and Contexts$q]; text: $qThreads and Contexts$q;
+</span>
 
 #h1 Choosing the right API
 
@@ -7499,6 +7878,56 @@ See also Bootstrap::Detail::SetStyle.
 </code>
 
 #p For Canvas and ColourCanvas, do not clear ctx.output. Append to it only. The system may batch multiple canvases together and compact them into a single VBO.
+
+#h1 Anti-aliasing vector drawings
+
+#p For curves, angled lines and other fine geometry, start with render: x4 on the object that owns the canvas. The Display style in examples/Custom Drawing/resources/styles.glx pairs this with SetColourCanvas. Its render_pad leaves room for drawing beyond the edges.
+
+<code>
+#p Display:
+#p {
+#p 	render: x4;
+#p 	render_pad: 4;
+#p 	bg: ColourCanvas();
+#p };
+</code>
+
+#p The canvas callback prepares geometry. The render surface stores the resulting image. A live plot can benefit from oversampling even when new data requires a redraw every frame. If an enclosing display already renders at the desired density, the canvas inherits it.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qStyling$q]; text: $qStyling$q;
+#p $spccovers render modes, grouping and selective oversampling in Rendering and anti-aliasing.
+</span>
+
+#h1 Styling a custom drawing
+
+#p Let the scale determine where a waveform crosses zero and the skin determine the line colour and thickness.
+
+<code>
+#p Grid:
+#p {
+#p     @Colour zero_colour: 180,194,205;
+#p     @Float32 zero_width: 1;
+#p     bg: ColourCanvas();
+#p };
+</code>
+
+#p Read the style again on reload. Capture the values by value and use the current canvas dimensions on each redraw.
+
+<code>
+#p void Grid::OnSetStyle(const GLX::Style & style)
+#p {
+#p     const auto colour = GLX::GetColourProperty(style, $qzero_colour$q, GLX::kWhite);
+#p     const auto width = Data::GetFloat32(style, $qzero_width$q, 1.0f);
+#p     GLX::SetColourCanvas(*this, {}, [colour, width](GLX::ColourCanvasContext & ctx)
+#p     {
+#p         const auto y = (ctx.size.h - width) * 0.5f;
+#p         GLX::AddRectFill(ctx.output, colour, { { 0, y }, { ctx.size.w, width } });
+#p     });
+#p }
+</code>
+
+#p For a blank canvas, check that the callback and layer use the same object, canvas type and ID. Check the applied substyle and the size after layout.
 
 #h1 Simple Demo
 
@@ -7998,7 +8427,20 @@ See also Bootstrap::Detail::SetStyle.
 {
 	Group: true;
 
-	@WString Description: "#p Base type for playable GLX animation objects that target a GLX object and advance over time.";
+	@WString Description: "#p Animation is the base type for playable animations targeting a GLX object.
+
+#p For a button changing appearance on hover, set transition in the style. For a sequence such as a pulse followed by a fade, add scenes to a PlayList. Use Multi within a scene to run several animations together. See examples/Drag and Drop/code/view.cpp.
+
+#p For motion calculated each frame, use AttachAnimationClock and advance by the elapsed seconds supplied to the callback. Call DetachClock with the same object and ID when the effect ends.
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qPlayList$q]; text: $qPlayList$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qMulti$q]; text: $qMulti$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qThreads and Contexts$q]; text: $qThreads and Contexts$q;
+</span>";
 
 	Path: ["Reflex", "GLX", "Animation"];
 };
@@ -8014,9 +8456,28 @@ See also Bootstrap::Detail::SetStyle.
 
 394:
 {
-	@WString Description: "#p Label is the lightweight text-holding widget.
-#p It stores a Text property under a chosen property id, so it can be used both for ordinary labels and for small value displays embedded inside larger widgets.
-";
+	@WString Description: "#p GLX::Label creates an object with a single-line Text property. Use a Text layer in its style to draw the caption.
+
+#h1 Basic usage
+
+<code>
+#p auto label = GLX::AddInline(parent, New<GLX::Label>(L$qReady$q));
+#p label->SetStyle(style[$qCaption$q]);
+#p GLX::SetText(label, L$qConnected$q);
+</code>
+
+#h1 Styling
+
+#h2 Bound properties
+
+#p The Text layer displays the caption through its default binding.
+
+#h2 Style properties
+
+#p Use overflow: wrap to let the caption flow across visual rows. For explicit line breaks, start with GLX::Object and GLX::SetMultiLineText because Label already creates a single-line value.
+#h1 Related APIs
+
+#p If the caption needs to scroll, use GLX::TextArea with SetEditable(false). A label does not support text selection or copying.";
 
 	Path: ["Reflex", "GLX", "Label"];
 
@@ -8088,6 +8549,22 @@ See also Bootstrap::Detail::SetStyle.
 
 402:
 {
+	@WString Description: "#p ZoomArea is a viewport whose content can be scaled as well as scrolled.
+
+#h1 Basic usage
+
+#p Attach the child with SetContent. Use coordinates->SetView() to choose the visible rectangle and coordinates->GetPixelsPerUnit() when translating between content and screen coordinates.
+
+#h1 Styling
+
+#h2 Substyles
+
+#p ZoomArea shares the body, content, x and y substyles of AbstractViewPort.
+
+#h1 Examples
+
+#p See examples/Graph Viewer for drawing a graph from the visible range.";
+
 	Path: ["Reflex", "GLX", "ZoomArea"];
 
 	Module: ["Reflex", "GLX", "Widgets"];
@@ -8270,7 +8747,7 @@ See also Bootstrap::Detail::SetStyle.
 
 422:
 {
-	@WString Description: "#p Returns the current text property used by the object.";
+	@WString Description: "#p Returns a view of the stored text at the given id. It includes explicit line breaks and excludes visual wrapping and stylesheet hints. Copy the string if you need it after the value changes. For a GLX::TextArea field use field->GetText().";
 
 	Path: ["Reflex", "GLX", "GetText"];
 
@@ -8352,6 +8829,8 @@ See also Bootstrap::Detail::SetStyle.
 #p Avoid global objects which allocate memory or depend on Reflex runtime state.
 
 #p Allocating types such as Array, CString, WString, Reference, TRef, and many Object-derived types may depend on systems which are not yet initialised during static construction.
+
+#p Even an empty reference can depend on a module's null object. Construct such members after that module starts and release them before it stops. A plugin host may run the processor without starting the editor, so keep GLX resources in the editor.
 
 #h1 Recommended Patterns
 
@@ -8565,7 +9044,25 @@ See also Bootstrap::Detail::SetStyle.
 
 449:
 {
-	@WString Description: "#p Small convenience extension over GLX::Object that sets the mouse cursor to GLX::kMouseCursorPointer and can optionally take a string label in its constructor.";
+	@WString Description: "#p Button is a click target with a pointer cursor and an optional text label.
+
+#h1 Basic usage
+
+<code>
+#p auto button = GLX::AddInline(parent, New<GLX::Button>(L$qReset$q));
+#p button->SetStyle(style[$qResetButton$q]);
+#p GLX::BindClick(button, [this]() { Reset(); });
+</code>
+
+#h1 Styling
+
+#h2 States
+
+#p Use hover for pointer feedback. For a toggle, call GLX::Select with the current model value and define a selected state. See examples/Widgets/code/widgets/button.cpp.
+
+#h2 Bound properties
+
+#p A Text layer displays the label by default. Update it with GLX::SetText.";
 
 	Path: ["Reflex", "GLX", "Button"];
 
@@ -8717,63 +9214,50 @@ See also Bootstrap::Detail::SetStyle.
 
 #h2 Registering parameters
 
-#p Template projects register parameters by implementing 'PopulateParameters(const Class&, ArrayRegion<...>)' on the plugin instance type.
-
-#p The framework sizes the destination region from 'Class::num_params' before calling this method. Fill each slot with the exported parameter id plus a 'Bootstrap::ParamDesc' describing the parameter type, default value, range, and text formatting.
-
-#p Bootstrap calls 'PopulateParameters' once for every class returned by 'MakeClasses'. Parameter ids must be unique within a class, but different classes may reuse the same ids. Use the supplied class when class variants expose different parameters.
-
-#p Each 'ParamDesc' has a 'change_flags' field, which has a default value of 1. This can be used to group parameter changes together, see the processing section below.
+#p Bootstrap calls PopulateParameters for each class returned by MakeClasses. Fill all Class::num_params slots with keys unique within that class and Bootstrap::ParameterDefinition objects. For example, in the audio plugin template use the supplied add_param helper for these two parameters:
 
 <code>
-#p void MyPlugin::PopulateParameters(const Class & cls, ArrayRegion < Pair < Key32, ConstReference <ParamDesc> > > defs)
-#p {
-#p 	defs[0] = { MakeKey32($qmode$q), ParamDesc::CreateEnum($qMode$q, { $qClean$q, $qDrive$q }, 0) };
-#p 	defs[1] = { MakeKey32($qfreq$q), ParamDesc::CreateReal($qFreq$q, 20.0f, 20000.0f, 0.0f, 440.0f) };
-#p 	defs[2] = { MakeKey32($qgain$q), ParamDesc::CreateReal($qGain$q, 0.0f, 1.0f, 0.0f, 0.5f) };
-#p
-#p 	defs[1].b->change_flags = kParameterFlagsOsc;		// application defined constant
-#p 	defs[2].b->change_flags = kParameterFlagsOutput;
-#p }
+#p static constexpr UInt8 kOsc = MakeBit(0);
+#p static constexpr UInt8 kOutput = MakeBit(1);
+#p add_param($qfreq$q, Bootstrap::DefineContinuousParameter(
+#p     L$qFrequency$q, 20.0f, 20000.0f, 1.0f, 440.0f, kOsc));
+#p add_param($qgain$q, Bootstrap::DefineContinuousParameter(
+#p     L$qOutput$q, 0.0f, 2.0f, 0.01f, 1.0f, kOutput));
 </code>
+
+#p Use DefineDiscreteParameter for integer steps, DefineEnumParameter for named choices and DefineBoolParameter for switches. The last argument shown above is an eight-bit group mask. Give parameters that affect the same calculation a common bit. One parameter can affect several groups.
+
+#h2 Values and automation
+
+#p Automate and UpdateParameterValue take normalized values. GetParameterValues() exposes expanded values. For the output above, a host value of 0.5 gives a gain multiplier of 1.0, which a control might display as 0 dB. Convert typed input back through the same units.
+
+<list>
+#p User edit: on the main thread call BeginAutomation(index), Automate(index, normalized) as the value changes, then EndAutomation(index). Finish each open gesture once, including on cancellation or editor closure.
+#p Standard control: Bootstrap::ParameterControl::Create(instance, index) already handles gestures.
+#p Programmatic change on the main thread: use UpdateParameterValue(index, normalized) outside a gesture.
+#p Incoming automation: read the resulting values and events without sending a gesture back to the host.
+</list>
 
 #h2 Parameter persistence
 
-#p Bootstrap stores registered parameter values automatically. Additional plugin state can be persisted through the inherited 'PersistentState' callbacks.
+#p Bootstrap saves parameter values by key. Keep each key's meaning and units stable. Host automation can also depend on parameter order when a format uses indices as IDs. Preserve both across releases. Save additional instance state through PersistentState so the host can restore and process without opening an editor.
 
 #h2 Processing callbacks
 
-#p 'OnPrepareProcessing(...)' is guaranteed to be called on the main thread before audio processing starts.
+#p OnPrepareProcessing runs on the main thread before audio processing starts. It receives the maximum block size, sample rate and channel counts before processing. Allocate scratch buffers and rebuild rate-dependent state on each preparation. The sample rate can change while every parameter stays the same.
 
-#p After that, 'OnProcessRt(...)' is called on the audio thread for real-time processing. 'parameter_change_flags' is a coalesced bitmask of parameter groups that changed since the previous audio block.
+#p OnProcessRt runs on the audio thread and receives the actual block length. Write every output channel. For block-rate work, use parameter_group_flags to decide which calculations to revisit. A bit can represent several changes and carries no timing information.
 
-<code>
-#p bool MyPlugin::OnPrepareProcessing(UInt32 max_buffersize, Float32 samplerate, UInt num_input, UInt num_output) override
-#p {
-#p 	return true;
-#p }
-#p
-#p void MyPlugin::OnProcessRt(UInt num_samples, UInt32 parameter_change_flags, const EventBuffer & events_in, Array <Event> & events_out, const ArrayView <const Float*> & inputs, const ArrayView <Float*> & outputs) override
-#p {
-#p 	if (parameter_change_flags & kParameterFlagsOsc)
-#p 	{
-#p 		//rebuild oscillator increment/cache
-#p 	}
-#p
-#p 	if (parameter_change_flags & kParameterFlagsOutput)
-#p 	{
-#p 		//update cached output gain
-#p 	}
-#p
-#p 	for (UInt ch = 0; ch < outputs.size; ++ch)
-#p 	{
-#p 		for (UInt i = 0; i < num_samples; ++i)
-#p 		{
-#p 			outputs[ch][i] = inputs[ch][i];
-#p 		}
-#p 	}
-#p }
-</code>
+#p Bootstrap applies incoming automation before calling OnProcessRt. GetParameterValues() can already contain the last value in the block. For sample-accurate work, keep the previous effective value and follow the automation events in events_in.events. For a change at position 48 in a 128-sample block, process samples 0 through 47 with the old value, apply the event, then continue from sample 48. Seed the starting value on reset and recall.
+
+<span>
+#link symbol: [$qReflex$q, $qBootstrap$q, $qPersistentState$q]; text: $qSaving additional instance state$q;
+</span>
+
+#p For meters and analysers, see
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qThreads and Contexts$q]; text: $qThreads and Contexts$q;
+</span>
 ";
 
 	Path: ["Reflex", "Bootstrap", "AudioPlugin"];
@@ -8799,8 +9283,14 @@ See also Bootstrap::Detail::SetStyle.
 
 #p It implements 'PersistentState' on application session state, so view state can be persisted automatically out of the box.
 
+#p The view restores its state on attachment and stores it on detachment. If a session can be saved while the view is open, make sure values needed in that save have reached the session. When a host grants a resize asynchronously, keep the preferred size separate from the current bounds until the host responds.
+
 #p It also monitors the application 'State' and, in its clock/update flow, schedules 'OnUpdate()' when state changes are detected.
 #p If you override the clock handling, be sure to call the base 'OnClock'.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qState and Updates$q]; text: $qState and Updates$q;
+</span>
 ";
 
 	Path: ["Reflex", "Bootstrap", "View"];
@@ -8849,7 +9339,16 @@ See also Bootstrap::Detail::SetStyle.
 
 462:
 {
-	@WString Description: "#p PersistentState helper base used by Bootstrap app/view classes to persist and restore a named state chunk through a PersistentPropertySet.";
+	@WString Description: "#p PersistentState helper base used by Bootstrap app/view classes to persist and restore a named state chunk through a PersistentPropertySet.
+
+#p Store document data such as routing in the application so it can be restored with no window open. Use view state for session-specific presentation such as zoom. Keep user-wide defaults in preferences and recreate transient state such as hover. Version application and view chunks independently.
+
+<span>
+#link symbol: [$qReflex$q, $qBootstrap$q, $qView$q]; text: $qView attachment and persistence$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qData$q, $qHistory$q]; text: $qUndo and redo with History$q;
+</span>";
 
 	Path: ["Reflex", "Bootstrap", "PersistentState"];
 };
@@ -9326,7 +9825,11 @@ See also Bootstrap::Detail::SetStyle.
 
 507:
 {
-	@WString Description: "#p Schedules the virtual OnUpdate callback for this object.";
+	@WString Description: "#p Schedules OnUpdate() for this object. Repeated requests before the callback runs coalesce into one update.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qState and Updates$q]; text: $qState and Updates$q;
+</span>";
 
 	Path: ["Reflex", "GLX", "Object", "Update"];
 
@@ -9362,7 +9865,11 @@ See also Bootstrap::Detail::SetStyle.
 
 511:
 {
-	@WString Description: "#p Virtual callback invoked after Update() has scheduled an object refresh. The GLX::Object base implementation forwards this to delegates.";
+	@WString Description: "#p GLX calls OnUpdate() to process a pending Update() request. Read current state here and schedule updates for any children that need them. The GLX::Object base implementation forwards this to delegates.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qState and Updates$q]; text: $qState and Updates$q;
+</span>";
 
 	Path: ["Reflex", "GLX", "Object", "OnUpdate"];
 
@@ -11154,7 +11661,7 @@ See also Bootstrap::Detail::SetStyle.
 
 678:
 {
-	@WString Description: "#p Returns the current normalized parameter values in parameter-index order. The returned view is owned by the plugin; use it for reading rather than modifying parameter values directly.";
+	@WString Description: "#p Returns expanded Value32 values in parameter-index order. Read fvalue for a continuous parameter and ivalue for an integer, choice or switch. The plugin owns the view. Direct writes bypass change tracking. Automate and UpdateParameterValue accept normalized input.";
 
 	Path: ["Reflex", "Bootstrap", "AudioPlugin", "GetParameterValues"];
 };
@@ -11314,3 +11821,455 @@ See also Bootstrap::Detail::SetStyle.
 	Path: ["Reflex", "System", "SecretStorage", "Unset"];
 };
 
+692:
+{
+	@WString Description: "#p GLX::Text holds the characters associated with a property id. A stylesheet Text layer draws those characters. GLX::TextArea adds editing and scrolling.
+
+#p Most code can use GLX::SetText or GLX::SetMultiLineText. When creating a property directly, New<GLX::Text>() creates a single-line value and New<GLX::Text>(true) creates a multiline value. Both return the same public type.
+
+#h1 Logical lines
+
+#p IsMultiLine() describes the mode even when the value is empty. GetNumLine() counts logical lines, including the empty line after a final line break. GetLine(i) returns a zero-based line without its terminator. A single-line value always has one line and only accepts index zero.
+#p GetLineIndex(offset) maps a character offset in GetView() to its logical line. The offset may point just past the last character. GetView() and GetLine() borrow storage from the text object. Read them again after replacing or clearing the value.
+#p A change of font or available width can change where a Text layer wraps. It leaves all logical line indices unchanged.
+";
+
+	Path: ["Reflex", "GLX", "Text"];
+
+	Module: ["Reflex", "GLX", "Styling"];
+};
+
+693:
+{
+	@WString Description: "#p Use SetMultiLineText when the content contains explicit line breaks, such as a postal address or a diagnostic report. Pass one WString containing the breaks or an ArrayView<WString> with one entry per line.
+
+<code>
+#p auto address = GLX::AddInline(parent, New<GLX::Object>());
+#p address->SetStyle(style[$qAddress$q]);
+#p WString lines[] = { L$qSam Rivera$q, L$q14 Park Lane$q };
+#p GLX::SetMultiLineText(address, lines);
+</code>
+<code>
+#p Address:
+#p {
+#p 	fg: Text(font: Regular; justify: top_left; autofit: y; overflow: wrap); //uses default binding value: &value
+#p };
+</code>
+
+#p The name and street stay on separate lines even when both would fit across the window. On a narrow display, overflow: wrap lets each line wrap further. GLX::GetText returns the stored address without those extra visual breaks.
+
+#h1 Choosing the mode
+
+#p The first assignment creates the property for that id. If a report starts with one status message and later grows into several lines, use SetMultiLineText for the first message too. SetText creates a single-line property, and clearing it keeps that mode. A GLX::Label already owns a single-line value by default.
+#p For a single paragraph that only needs word wrapping, use GLX::SetText with overflow: wrap. For multiline input, construct GLX::TextArea with true and call its member SetText.
+";
+
+	Path: ["Reflex", "GLX", "SetMultiLineText"];
+
+	Module: ["Reflex", "GLX", "Styling"];
+};
+
+695:
+{
+	@WString Description: "#p Adds a selectable row. The default style_id is K32($qoption$q) and selected defaults to false. To use another menu substyle, pass both selected and style_id.
+
+<code>
+#p GLX::AddMenuOption(menu, L$qSnap$q, snap); // uses option
+#p GLX::AddMenuOption(menu, L$qLoop$q, loop, K32($qitem$q));
+</code>
+
+#p Supply the current state on each open and draw its indicator in @State selected in the chosen substyle. The returned row can be passed to BindClick. For an indexed group of choices see BindMenuSelect.";
+
+	Path: ["Reflex", "GLX", "AddMenuOption"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+696:
+{
+	@WString Description: "#p Adds a non-selectable heading. The default style_id is K32($qsection$q). Pass a third argument to use another menu substyle.
+
+<code>
+#p GLX::AddMenuSection(menu, L$qPlayback$q); // uses section
+#p GLX::AddMenuSection(menu, L$qRecording$q, K32($qheading$q));
+</code>
+
+#p The Text layer reads the label from &value. A section counts as a row when calculating selection indices. Add it before the commands it describes.";
+
+	Path: ["Reflex", "GLX", "AddMenuSection"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+697:
+{
+	@WString Description: "#p Binds a handler for Menu::kMenuSelect. The callback receives the zero-based row index within this menu. Include headings, separators and submenu folders when counting rows. Bind to the Menu returned by AddSubMenu for indices within that submenu. For mixed command lists, BindClick on individual items is often simpler.";
+
+	Path: ["Reflex", "GLX", "BindMenuSelect"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+698:
+{
+	@WString Description: "#p Returns the menu carried by a Menu::kMenuOpen event. For other events it returns an empty reference. The overload taking a context key also requires a matching GetMenuContext(e). Check the source object when one handler serves multiple popups. See Popup for an example.";
+
+	Path: ["Reflex", "GLX", "GetMenu"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+699:
+{
+	@WString Description: "#p Reads the context key from a menu-open event. Pass that key as the second argument to OpenContextMenu to distinguish several requests from one object. Use GetMenu(e, context) to check the event and context together.";
+
+	Path: ["Reflex", "GLX", "GetMenuContext"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+700:
+{
+	Group: true;
+
+	@WString Description: "#p A button caption, a paragraph and an editable field all use the same kind of text data. Choose where the text belongs in the layout, then decide how to draw it and whether the user can edit it.
+
+#h1 How text works in GLX
+
+#p Suppose a button displays the name of the current preset. The button already has a place in the layout and handles clicks. Give it a text property and draw the caption as part of its style.
+
+<code>
+#p button.SetStyle(style[$qPreset$q]);
+#p GLX::SetText(button, L$qBright Piano$q);
+</code>
+<code>
+#p Preset:
+#p {
+#p 	size: 160,32;
+#p 	fg: Text(font: Regular; justify: center; colour: 32); //uses default binding value: &value
+#p };
+</code>
+
+#h2 Data
+
+#p GLX::SetText stores the characters in a GLX::Text object. The default property id is value. Call SetText again when the preset changes. GLX::GetText reads the stored characters.
+
+#h2 Presentation
+
+#p The Text layer reads the property through &value. This is the default binding, so the layer can omit the value property. The stylesheet controls the font, alignment and wrapping. The example assumes the stylesheet defines a font named Regular.
+
+#h2 Behaviour
+
+#p The button still handles clicks. For editable text, TextEditBehaviour handles input and a TextEdit layer draws the text, selection and caret. GLX::TextArea assembles these parts for you.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qText$q]; text: $qGLX::Text and logical lines$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qSetText$q]; text: $qSetting text and choosing a property id$q;
+</span>
+
+#h1 Multiple text properties on one object
+
+#p A settings row can display a name on the left and its current value on the right. Give the name its own property id and keep the default property for the value. Both belong to the same object, so the whole row can respond to a click or highlight on hover.
+
+<code>
+#p GLX::SetText(row, L$qOutput gain$q, K32($qtitle$q));
+#p GLX::SetText(row, L$q-6.0 dB$q);
+#p row.SetStyle(style[$qSetting$q]);
+</code>
+<code>
+#p Setting:
+#p {
+#p 	size: 220,32;
+#p 	fg: Inline(flex: true; indent: 10,0; content:
+#p 		Text(font: Regular; value: &title; justify: left; colour: 80),
+#p 		Text(font: Regular; justify: right; colour: 32));
+#p };
+</code>
+
+#p Inline lays out its layers horizontally by default. The first Text takes the width of the title. With flex: true, the last layer expands to fill any remaining space. Its right justification keeps the reading against the right inset as the row grows.
+#p The second Text reads &value implicitly. Calling GLX::SetText(row, L$q-3.0 dB$q) updates the reading and leaves the title alone.
+
+#h1 Choosing a text widget
+
+#p Keep a caption on its existing object when they share the same bounds. Use GLX::Label when the caption needs its own place in the layout, for example beside a control in a form.
+#p For a paragraph, give the Text layer a width to wrap within and use overflow: wrap with autofit: y to let the paragraph grow vertically. If the available height is limited, put the text on the content of a GLX::ScrollArea.
+#p Use GLX::TextArea for an editable field, including a single-line field.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qLabel$q]; text: $qStandalone labels$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qScrollArea$q]; text: $qScrolling display text$q;
+</span>
+
+#h1 Multiline text and wrapping
+
+#p A paragraph can occupy several rows on screen and still be one logical line. Resizing the window changes the wrapping. GLX::GetText returns the same characters either way.
+#p For content with explicit line breaks, use GLX::SetMultiLineText from the first assignment, even if the initial value fits on one line. The first assignment creates the property in single-line or multiline mode. Clearing it preserves that mode. A GLX::Label already has a single-line property, so use a plain GLX::Object for multiline display text.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qSetMultiLineText$q]; text: $qDisplaying an address with explicit line breaks$q;
+</span>
+
+#h1 Editing text
+
+#p GLX::TextArea owns a viewport and a content child. Style the frame and scrollbars on the viewport and put the TextEdit layer in the content style. Use the field's SetText and GetText methods to reach the value on that child. For multiline input, pass true to the TextArea constructor.
+#p For commit on completion, handle kTransaction from the content child. Remember the original text and record ID at the start. At kTransactionStageEnd, commit only if the user changed the text. Focus loss can finish an untouched edit after automation has changed the model. On cancellation or an untouched edit, display the latest model value. See examples/Notes/code/view.cpp for a transaction handler.
+
+#p See the TextArea tab in examples/Widgets for a form with single-line and multiline fields.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qTextArea$q]; text: $qTextArea styling, placeholders and editing events$q;
+</span>
+";
+
+	Path: ["Reflex", "GLX", "Widgets", "Text"];
+};
+
+701:
+{
+	Group: true;
+
+	@WString Description: "#p Your application decides which objects need to respond to a change and how to group that work. GLX schedules the callbacks and manages the layout and drawing that follow. Bootstrap::View provides a convenient starting point by requesting the first update of the view and monitoring application state.
+
+#p Call Update() when an object needs to bring its presentation up to date. Implement OnUpdate() to read the latest values and apply them. A parent, a property setter and a signal listener can all request an update for the same object. GLX combines those requests into one pending callback.
+
+#h1 The refresh cycle
+
+#p Think of a window refresh as three stages starting at the root of the window's content tree.
+
+<code>
+#p Update    Run pending OnUpdate() callbacks, parents before children.
+#p Layout    Resolve pending layout work and mark changed graphics.
+#p Draw      Draw the resulting tree, reusing cached content where possible.
+</code>
+
+#p GLX tracks pending work on each object and marks the path back to the root. This lets it reach a child with a pending update without calling OnUpdate() on each ancestor. It can skip branches with no pending work during the update pass.
+
+#p During layout, GLX does as much work as each object requires. Rebuilding the layout also requires measuring the content (accommodation) and arranging it (alignment). A change in content size can start at accommodation. A change in placement alone can start at alignment. These decisions are made per object as GLX traverses the tree.
+
+#p For example, a selection change can affect a toolbar caption. OnUpdate() sets the new text, layout accounts for its width and drawing uses the resulting positions. Reading the caption's rectangle immediately after setting the text may still give you its previous size.
+
+#h1 Scheduling an update
+
+#p Update() records a request and returns. If a value changes three times before GLX reaches the object, OnUpdate() can read the final value once. Keep any work that must happen for every individual change in the code that handles those changes.
+
+<code>
+#p void Counter::SetCount(UInt count)
+#p {
+#p 	if (SetFiltered(m_count, count))
+#p 		Update();
+#p }
+#p
+#p void Counter::OnUpdate()
+#p {
+#p 	GLX::SetText(m_caption, ToWString(m_count));
+#p }
+</code>
+
+#p Call Update() from code that requests a refresh. Calling OnUpdate() directly runs the callback immediately and leaves any scheduled update pending. That can do the same work twice.
+
+#h1 Updating a branch
+
+#p Each Update() targets one object. A parent decides which children should follow its update. GLX visits the parent first, so it can schedule its children during OnUpdate() and have them participate in the same pass.
+
+#p Start by grouping work that shares a source and changes together. One toolbar update can refresh several buttons with a single read of the current selection. Finer groups let you skip unrelated work, at the cost of tracking more dependencies. A large document outline might justify its own monitor even when the buttons do not.
+
+<code>
+#p void ViewImpl::OnUpdate()
+#p {
+#p 	m_toolbar.Update();
+#p 	m_controls.Update();
+#p
+#p 	if (m_some_monitor.Poll()) m_some_area.Update();
+#p }
+</code>
+
+#p Suppose m_some_area displays a large document outline. The toolbar and controls follow every change observed by the view. The outline only needs to follow structural edits. Connect m_some_monitor to a State that the document updates when its structure changes. A selection change can then leave the entire outline branch alone.
+
+#p This monitor is polled only when the view updates. Make sure structural edits also trigger a view update, or let the outline monitor them independently as shown below.
+
+#p The filter only governs requests from this parent. A child inside the outline can still call Update() independently, for example to refresh a local search result. The parent can also pass values through child setters like SetCount() and let each child decide whether it needs an update.
+
+#h2 Preserving an edit
+
+#p Keep a focused field in place when unrelated controls change. For a numeric readout, format on first display and when the value, units or precision change. While the user edits, leave the draft and caret alone. Refresh from the model when editing finishes.
+
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qWidgets$q, $qText$q]; text: $qEditing text$q;
+</span>
+
+#h1 Independent components
+
+#p A reusable component can observe its own dependencies. This keeps its parent independent of the data source and lets the component work in several different views.
+
+#h2 Polling a state monitor
+
+#p A State owner calls Notify() when its state changes. Each State::Monitor records the change count it last observed. Poll() reports whether the count has changed and advances only that monitor.
+
+<code>
+#p Outline::Outline(State & state)
+#p {
+#p 	m_monitor.Connect(state);
+#p 	m_monitor.Invalidate();
+#p 	EnableOnClock();
+#p }
+#p
+#p void Outline::OnClock(Float)
+#p {
+#p 	if (m_monitor.Poll()) Update();
+#p }
+</code>
+
+#p Connect() starts at the current count. Invalidate() makes the first poll request an initial refresh even if the state has stayed unchanged. Alternatively, call Update() when connecting. Keep the observed state alive for the lifetime of the connection.
+
+#p Here the clock checks for changes while the component is attached to a window. The work of rebuilding the outline belongs in OnUpdate(). Use this approach when the component needs to detect changes independently of its parent's updates.
+
+#h2 Listening to a signal
+
+#p When the source already sends a signal on the UI thread, the component can schedule an update directly from a listener. For example, retain the listener in a Retained<Reflex::Object> member of the component.
+
+<code>
+#p m_listener = prefs->CreateListener(BindMethod(*this, &GLX::Object::Update));
+#p Update();
+</code>
+
+#p The explicit Update() schedules the first OnUpdate(), where the component reads the current preferences. Subsequent notifications schedule the same callback. Keep the listener with the component so the subscription ends when the component releases it.
+
+#h1 Application state and Bootstrap
+
+#p When a Bootstrap::View attaches to a window, it applies the stylesheet, restores or resets the view state and calls Update(). Use the view's first OnUpdate() to populate the UI from the current model, including values that changed while the editor was closed. There is no need to call OnUpdate() in the constructor.
+
+#p Bootstrap::View also monitors the state supplied to its constructor. Its OnClock() polls the monitor and calls Update() when it detects a change. If you override OnClock(), call the base implementation so the monitor keeps running.
+
+#p Both paths schedule the view itself. Child objects receive their own OnUpdate() only when an update is requested for them. In the view's OnUpdate(), pass values to child setters or call Update() on the groups that need to follow the model. Outside Bootstrap, your application can request the first update when it connects the view to its data.
+
+#p In a Bootstrap::App method, Notify(true) publishes a change and marks the document edited. Notify(false) publishes a change while leaving the edited flag alone. A local change such as expanding a panel can simply call Update() on the panel.
+
+#h2 Sampling live values
+
+#p A single control can have inputs that change at different rates. For example, a parameter row can sample an automated value in OnClock() and update its slider and readout while the user is not editing them. Its lock button can follow the view's OnUpdate() when the application publishes a change. The lock needs no check on idle frames.
+
+#p Standard Bootstrap parameter changes already notify the model, so the view can also refresh the whole row through OnUpdate(). Direct polling is useful when the display needs a sample on each frame. For data supplied by an audio thread, use a thread-safe handoff that preserves what the display needs. See the audio display examples in
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qThreads and Contexts$q]; text: $qThreads and Contexts$q;
+</span>
+
+#h1 Choosing what to request
+
+#p Standard controls and layout helpers already request the work their setters require. When writing a custom component, choose the request that matches what changed.
+
+<list>
+#p Update() schedules OnUpdate() to synchronise the object's presentation with its inputs.
+#p Redraw() refreshes graphics, for example when a canvas has new samples to draw.
+#p Realign() arranges content again using existing measurements.
+#p Accommodate() requests fresh content measurements and alignment when the space required has changed.
+#p RebuildLayout() rebuilds the layout when the arrangement rules themselves change, then accommodates and aligns the content.
+</list>
+
+<span>
+#p See also$spc
+#link symbol: [$qReflex$q, $qGLX$q, $qLayout$q]; text: $qLayout$q;
+#p ,$spc
+#link symbol: [$qReflex$q, $qState$q, $qMonitor$q]; text: $qState::Monitor$q;
+#p , and$spc
+#link symbol: [$qReflex$q, $qBootstrap$q, $qView$q]; text: $qBootstrap::View$q;
+#p .
+</span>
+";
+
+	Path: ["Reflex", "GLX", "State and Updates"];
+};
+
+
+702:
+{
+	Group: true;
+
+	@WString Description: "#p Use GLX on the main thread in a valid GLX context. Normal GLX events, updates and GLX clock callbacks provide that context. For periodic work tied to a control, attach a clock to its owner.
+
+<code>
+#p GLX::AttachPeriodicClock(m_status, $qsample$q, 0.25f, [this]()
+#p {
+#p     m_status.Update();
+#p });
+</code>
+
+#p Call GLX::DetachClock(m_status, $qsample$q) when sampling ends. For ordinary model changes, use notifications instead of polling.
+
+#h1 Main-thread callbacks outside GLX
+
+#p Async::CreatePeriodicClock does not establish a GLX context. If an external main-thread callback must access GLX while the UI is running, scope a GLX::Core::Context around that work. Constructing a context on a worker does not transfer execution to the main thread.
+
+#h1 Preparing a result
+
+#p Copy the inputs a worker needs, including any drawing dimensions. A worker can decode pixels or calculate vertices in private storage. Publish the finished data with synchronization and consume it on the UI thread. GLX::CreateGraphic calls the renderer immediately, so create the Graphic in the UI context. Discard results for a closed view or an obsolete request.
+
+#p Keep the UI thread free while a job runs. In examples/Table Editor/code/app.cpp the application owns the work. In code/view.cpp, AcquireOverlay creates the spinner once for its parent and ID. Reacquiring it updates the input and drag-and-drop blocking flags. DiscardOverlay starts its exit.
+
+#p A model can become busy before the next update displays the overlay, so decide which edits are allowed in the application. Publish the result before announcing completion and clear the busy state on failure or cancellation too.
+
+#h1 Audio displays
+
+#p Choose what must survive between display frames. An indicator can use the latest value. A peak meter needs the maximum since the last reading. A scrolling waveform needs ordered intervals, often represented by a minimum and maximum per interval.
+
+#p Use instance-owned data so processing can continue with the editor closed. Keep widget access, renderer calls and waiting for the UI out of the audio callback. Consume published data on a UI clock and redraw when the display changes.
+<span>
+#link symbol: [$qReflex$q, $qQueue$q]; text: $qPassing ordered frames with Queue$q;
+</span>
+<span>
+#link symbol: [$qReflex$q, $qGLX$q, $qState and Updates$q]; text: $qState and Updates$q;
+</span>
+";
+
+	Path: ["Reflex", "GLX", "Threads and Contexts"];
+};
+
+703:
+{
+	Group: true;
+
+	@WString Description: "#p Start in the SDK examples folder. Read each component alongside its stylesheet to see how it connects input, state and drawing.
+
+#h1 Controls and editing
+
+<list>
+#p Widgets: pair code/widgets/textarea.cpp, rotary_slider.cpp, menu.cpp or popup.cpp with the matching file in resources. See resources/common.glx for shared menu styles.
+#p Notes: follow kTransaction in code/view.cpp for multiline editing, selection and context menus.
+#p Table Editor: follow SetPopulateCallback in code/view.cpp for virtual rows and record identity. See code/app.cpp for background work.
+</list>
+
+#h1 Layout and styles
+
+<list>
+#p Layout Explorer: compare Populate and Measure in code/view.cpp with Tile and its colour variants in resources/styles.glx. See code/inspector.cpp for a reusable property editor.
+#p Drag and Drop: follow the drag cursor and property animations through code/view.cpp and resources/styles.glx.
+</list>
+
+#h1 Drawing
+
+<list>
+#p Custom Drawing: compare OnEvent and OnSetStyle in code/widget.cpp with the canvas layers in resources/styles.glx.
+#p Graph Viewer: see code/view.cpp and resources/styles.txt for a zoomable plot, GraphicCanvas and rulers.
+</list>
+";
+
+	Path: ["Reflex", "GLX", "Examples"];
+};
+
+704:
+{
+	@WString Description: "#p History stores application-defined archives for undo and redo. Derive from History and implement OnRestoreHistory. Choose one record per user action. For example, a drag can produce hundreds of position updates. Commit one archive with the record ID and its starting and final positions when the drag finishes.
+
+#p Commit copies the archive bytes. Undo calls OnRestoreHistory(stream, false) and Redo calls OnRestoreHistory(stream, true). Restore the starting position on undo and the final position on redo. Committing a new edit after undo discards the redo branch.
+
+#p Capacity is a byte budget. Older entries are removed to make room. A single archive larger than the budget clears the entire history and is itself discarded. Keep large media outside the archive and retain what the edit needs for restoration.
+<span>
+#link symbol: [$qReflex$q, $qData$q, $qArchive$q]; text: $qArchive$q;
+</span>
+";
+
+	Path: ["Reflex", "Data", "History"];
+};

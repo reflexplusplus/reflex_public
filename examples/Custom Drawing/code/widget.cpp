@@ -4,102 +4,27 @@
 
 
 //
-//
+//Custom drawing widget
 
 namespace CustomDrawing { namespace {
-
-struct ViewImpl : public View
-{
-public:
-
-	static constexpr UInt16 kChunkVersion = 0;
-
-	ViewImpl(App & app);
-
-
-	//Bootstrap::View callbacks
-
-	void OnResetState(Key32 context) override;
-
-	void OnRestoreState(Data::Archive::View & stream, Key32 context) override;
-
-	void OnStoreState(Data::Archive & stream) const override;
-
-	
-	//GLX::Object callbacks
-
-	bool OnEvent(GLX::Object & source, GLX::Event & e) override;
-
-	void OnSetStyle(const GLX::Style & style) override;
-
-	void OnUpdate() override;
-
-
-
-	const AlreadyRetained <App> app;
-
-
-	//put your GLX::Object members here
-
-	Reference <GLX::Object> m_widget;
-
-};
-
-ViewImpl::ViewImpl(App & app)
-	: View(app, kChunkVersion, L":res:CustomDrawing/styles.glx", true)
-	, app(app)
-	, m_widget(CreateWidget())
-{
-	GLX::AddFloat(*this, m_widget, GLX::kAlignmentCenter);
-}
-
-void ViewImpl::OnResetState(Key32 context)
-{
-}
-
-void ViewImpl::OnRestoreState(Data::Archive::View & stream, Key32 context)
-{
-}
-
-void ViewImpl::OnStoreState(Data::Archive & stream) const
-{
-	//if you change/add data here, you will need to increment kChunkVersion, as previous chunks will be incompatible
-}
-
-bool ViewImpl::OnEvent(GLX::Object & src, GLX::Event & e)
-{
-	return Bootstrap::View::OnEvent(src, e);
-}
-
-void ViewImpl::OnSetStyle(const GLX::Style & style)
-{
-	m_widget->SetStyle(style["Display"]);
-}
-
-void ViewImpl::OnUpdate()
-{
-	//this is called automatically when app state changes
-}
 
 GLX::Colour Mul(const GLX::Colour & c, Float x)
 {
 	return { c.r * x, c.g * x, c.b * x, c.a * x };
 }
 
-void MakeHexagon(GLX::Point output[6], GLX::Size size)
+void MakeHexagon(GLX::Point output[6], GLX::Size size, Float radius)
 {
 	auto cx = size.w * 0.5f;
 	auto cy = size.h * 0.5f;
 
-	auto r = Min(size.w, size.h) * 0.5f;
-
 	auto start = -kPif * 0.5f;
 
-	REFLEX_LOOP(idx, 6)
+	for (UInt idx = 0; idx < 6; ++idx)
 	{
 		auto a = start + k2Pif * Float(idx) / 6.0f;
 
-		output[idx] = { cx + Cos(a) * r, cy + Sin(a) * r };
+		output[idx] = { cx + Cos(a) * radius, cy + Sin(a) * radius };
 	}
 }
 
@@ -114,7 +39,7 @@ struct WidgetImpl : public GLX::Object
 	void OnUpdate() override;
 
 
-	Float32 m_value = 0.0f;
+	Float32 m_value = 0.35f;
 };
 
 WidgetImpl::WidgetImpl()
@@ -158,61 +83,55 @@ void WidgetImpl::OnSetStyle(const GLX::Style & style)
 {
 	auto width = Data::GetFloat32(style, "width", 2.0f);
 
-	//Typically do SetGraphicCanvas here in OnSetStyle, or in OnUpdate if it depends on app state
+	auto rings = Make<ObjectOf<Array<GLX::ColourPoints>>>();
+	rings->value.SetSize(21);
 
-	auto workspace = Make<ObjectOf<Pair<GLX::Points,GLX::ColourPoints>>>();	//an optimisation, reuse buffers on each OnDraw to avoid allocations
-
-	GLX::SetColourCanvas(*this, {}, [this, width, size_z = Make<GLX::SizeProperty>(), workspace](GLX::ColourCanvasContext & ctx)
+	GLX::SetColourCanvas(*this, {}, [this, width, size_z = Make<GLX::SizeProperty>(), rings](GLX::ColourCanvasContext & ctx)
 	{
-		//this does *not* get called every frame, what we are doing here is preparing a VBO for GPU
-		//to manually reschedule need to call Redraw()
-
 		auto size = ctx.size;
+		auto count = rings->value.GetSize();
 
-		auto & [a, b] = workspace->value;
-
-		if (SetFiltered(size_z->value, size))	//as an optimistion, only rebuild the hexagon when size changes
+		// Cache the unrotated paths so dragging only changes their angles.
+		if (SetFiltered(size_z->value, size))
 		{
-			a.Clear();
-			b.Clear();
+			constexpr GLX::Colour kCyan = { 0.08f, 0.94f, 1.0f, 1.0f };
+			constexpr GLX::Colour kViolet = { 0.48f, 0.32f, 1.0f, 1.0f };
+			constexpr GLX::Colour kMagenta = { 1.0f, 0.24f, 0.78f, 1.0f };
 
-			GLX::Point hexagon[6];
-			
-			MakeHexagon(hexagon, size);
-
-			GLX::AddPath(a, hexagon, true, width, GLX::kPathJoinRound, GLX::kPathCapButt);
-
-			auto pb = Extend(b, a.GetSize()).data;
-
-			auto inv = MakeSize(1.0f) / size;
-
-			constexpr GLX::Colour tl = { 1.0f, 0.0f, 0.0f, 1.0f };
-			constexpr GLX::Colour tr = { 0.0f, 1.0f, 0.0f, 1.0f };
-			constexpr GLX::Colour bl = { 0.0f, 0.0f, 1.0f, 1.0f };
-			constexpr GLX::Colour br = { 0.0f, 1.0f, 1.0f, 1.0f };
-
-			GLX::Colour dt = tr - tl;
-			GLX::Colour db = br - bl;
-
-			for (const auto & p : a)
+			GLX::Points path;
+			for (UInt idx = 0; idx < count; ++idx)
 			{
-				auto rcp = p * inv;
+				auto t = Float(idx) / Float(count - 1);
+				auto radius = Min(size.w, size.h) * (0.46f - 0.30f * t);
+				GLX::Point hexagon[6];
+				MakeHexagon(hexagon, size, radius);
 
-				GLX::Colour top = tl + Mul(dt, rcp.x);
-				GLX::Colour bot = bl + Mul(db, rcp.x);
-				GLX::Colour c = top + Mul((bot - top), rcp.y);
+				path.Clear();
+				GLX::AddPath(path, hexagon, true, width, GLX::kPathJoinRound, GLX::kPathCapButt);
 
-				*pb++ = { p, c };
+				auto colour = t < 0.5f
+					? kCyan + Mul(kViolet - kCyan, t * 2.0f)
+					: kViolet + Mul(kMagenta - kViolet, t * 2.0f - 1.0f);
+
+				auto & ring = rings->value[idx];
+				ring.Clear();
+				auto vertex = Extend(ring, path.GetSize()).data;
+				for (const auto & point : path)
+					*vertex++ = { point, colour };
 			}
 		}
 
-		UInt start = ctx.output.GetSize();	//!important, do not assume ctx.output is empty, Canvas calls may be batched together and share same output
-		
-		ctx.output.Append(b);
+		// Keep the outside fixed and increase the twist towards the centre.
+		for (UInt idx = 0; idx < count; ++idx)
+		{
+			const auto & ring = rings->value[idx];
+			auto start = ctx.output.GetSize();
+			ctx.output.Append(ring);
 
-		ArrayRegion <GLX::ColourPoint> region = { ctx.output.GetData() + start, b.GetSize() };
-		
-		GLX::Rotate(region, { size.w * 0.5f, size.h * 0.5f }, m_value * k2Pif);
+			ArrayRegion<GLX::ColourPoint> region = { ctx.output.GetData() + start, ring.GetSize() };
+			auto angle = m_value * k2Pif * Float(idx) / Float(count - 1);
+			GLX::Rotate(region, { size.w * 0.5f, size.h * 0.5f }, angle);
+		}
 	});
 }
 

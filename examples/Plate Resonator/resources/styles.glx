@@ -1,0 +1,98 @@
+@Font Mono:
+{
+	path: ":res:Common/fonts/RobotoMono-Regular.ttf";
+	size: 13;
+	render: smooth;
+	antialias: true;
+};
+
+@Font Readout:
+{
+	path: ":res:Common/fonts/RobotoMono-Regular.ttf";
+	size: 18;
+	render: smooth;
+	antialias: true;
+};
+
+size: 960,576;
+bg_colour: 10,10,12;
+bg: Gradient(angle: bottom; from: 29,29,32; to: 6,6,8; dither: 4);
+
+Display:
+{
+	render: x4;
+	clip: true;
+
+	bg:
+	ColourCanvas(id: scope; indent: 0,128; colour: 207,224,235,96),
+	ColourCanvas(id: surface; indent: 16; colour: 242,237,224,255),
+	Canvas(id: pickup; colour: 255,82,20);
+};
+
+Column:
+{
+	size: 120;
+	padding: 0,32;
+	bg_color: 0,64;
+};
+
+Charge:
+{
+	render: x4;
+	bg:
+	Fill(indent: 55,16; corner: 5; colour: 69,66,84),
+	Bar
+	(
+		indent: 55,16;
+		range: &range;
+		region: &region;
+		content:
+		Blur(radius: 12; opacity: 0.65; content: Fill(corner: 5; colour: 255,74,15)),
+		Fill(corner: 5; colour: 255,74,15)
+	);
+};
+
+ChargeText:
+{
+	size: 0,46;
+	bg:
+	Text(indent: 0,0,0,25; font: Mono; transform: uppercase; value: "Charge"; justify: center; colour: 235,233,240),
+	Text(indent: 0,21,0,0; font: Readout; value: &value; justify: center; colour: 255,96,44);
+};
+
+Parameter:
+{
+	align_content: fit,fit;
+	padding: 0,0,0,46;
+	content:
+	{
+		circular: false;
+		render: x4;
+		bg:
+		Path(normalized: true; points: [0.5,0, 0.5,1]; indent: 0,16; width: 3; cap: round; colour: 255,64),
+		Bar
+		(
+			indent: 0,16;
+			range: &range;
+			region: &region;
+			content:
+			Path(normalized: true; points: [0.5,0, 0.5,1]; width: 3; cap: round),
+			Align
+			(
+				position: top;
+				indent: 0,-6;
+				size: 12;
+				content:
+				Blur(radius: 8; opacity: 0.5; content: CircleFill()),
+				CircleFill()
+			)
+		);
+	};
+
+	bg:
+	Align(position: bottom; indent: 0,0,0,25; size: 120,21; content: Text(font: Mono; transform: uppercase; value: &label; justify: center; colour: 235,233,240)),
+	Align(position: bottom; size: 120,25; content: Text(font: Readout; value: &value; justify: center; colour: 255,96,44));
+};
+
+Thickness: { inherit: Parameter; content: { colour: 176,122,255; }; };
+Damping: { inherit: Parameter; content: { colour: 99,255,207; }; };

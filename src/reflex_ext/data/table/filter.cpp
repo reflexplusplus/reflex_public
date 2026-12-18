@@ -27,6 +27,13 @@ template <class TYPE> bool EqualValue(const Table::ConstRowCursor & row, const T
 	return row.ReadValue<TYPE>(columninfo) == Data::Unpack<TYPE>(value);
 }
 
+template <class CHAR> bool ContainsString(const Table::ConstRowCursor & row, const Table::ColumnInfo & columninfo, const Data::Archive & value, const Data::KeyMap *)
+{
+	auto needle = Data::Unpack<ArrayView<CHAR>>(value);
+
+	return !needle || Search<CaseInsensitive>(row.ReadArray<CHAR>(columninfo), needle);
+}
+
 template <class TYPE> bool InequalValue(const Table::ConstRowCursor & row, const Table::ColumnInfo & columninfo, const Data::Archive & value, const Data::KeyMap *)
 {
 	return row.ReadValue<TYPE>(columninfo) != Data::Unpack<TYPE>(value);
@@ -42,7 +49,7 @@ template <class TYPE> bool GreaterThanOrEqualBinary(const Table::ConstRowCursor 
 	auto a = Data::Unpack<ArrayView<TYPE>>(ReadHeap(row, columninfo));
 	auto b = Data::Unpack<ArrayView<TYPE>>(value);
 
-	return (b < a) || (a == b);
+	return !Reflex::Detail::StringLessThan<false>(a.data, a.size, b.data, b.size);
 }
 
 template <class TYPE> bool LessThanValue(const Table::ConstRowCursor & row, const Table::ColumnInfo & columninfo, const Data::Archive & value, const Data::KeyMap *)
@@ -55,7 +62,7 @@ template <class TYPE> bool LessThanArray(const Table::ConstRowCursor & row, cons
 	auto a = Data::Unpack<ArrayView<TYPE>>(ReadHeap(row, columninfo));
 	auto b = Data::Unpack<ArrayView<TYPE>>(value);
 
-	return a < b;
+	return Reflex::Detail::StringLessThan<false>(a.data, a.size, b.data, b.size);
 }
 
 template <class TYPE> bool GreaterThanValue(const Table::ConstRowCursor & row, const Table::ColumnInfo & columninfo, const Data::Archive & value, const Data::KeyMap *)
@@ -68,14 +75,7 @@ template <class TYPE> bool GreaterThanBinary(const Table::ConstRowCursor & row, 
 	auto a = Data::Unpack<ArrayView<TYPE>>(ReadHeap(row, columninfo));
 	auto b = Data::Unpack<ArrayView<TYPE>>(value);
 
-	if (a < b)
-	{
-		return false;
-	}
-	else
-	{
-		return (a != b);
-	}
+	return Reflex::Detail::StringLessThan<false>(b.data, b.size, a.data, a.size);
 }
 
 struct CompiledQuery
@@ -139,6 +139,8 @@ REFLEX_NOINLINE CompiledQuery::CompiledQuery(const Table & input, ArrayView <Que
 	}),
 	optimisation(kOptimisationNone)
 {
+	items.Allocate(query.size);
+
 	if (input.object_t == MemoryTable::kDynamicTypeInfo)
 	{
 		for (auto & i : query)
@@ -147,31 +149,44 @@ REFLEX_NOINLINE CompiledQuery::CompiledQuery(const Table & input, ArrayView <Que
 			{
 				auto type = column->type;
 
+				QueryCompare * compare = &Unavailable;
+
 				auto raw_data_type = Detail::kColumnTypeToRawDataType[type];
 
 				if ((raw_data_type == Detail::kRawDataTypeVariable) || (raw_data_type == i.c.GetSize()))
 				{
 					switch (i.b)
 					{
-					case kQueryEquals:
-						items.Push({ *column, i.c, kEqual[type] });
-						continue;
-
-					case kQueryLessThan:
-						items.Push({ *column, i.c, GetLessThanFunction(type, keymap) });
-						continue;
-
-					case kQueryGreaterThanOrEqual:
-						items.Push({ *column, i.c, GetGreaterThanOrEqualFunction(type, keymap) });
-						continue;
-
-					case kQueryGreaterThan:
-						items.Push({ *column, i.c, GetGreaterThanFunction(type, keymap) });
-						continue;
+					case kQueryEqual:
+						compare = kEqual[type];
+						break;
 
 					case kQueryInequal:
-						items.Push({ *column, i.c, kInequal[type] });
-						continue;
+						compare = kInequal[type];
+						break;
+
+					case kQueryLessThan:
+						compare = GetLessThanFunction(type, keymap);
+						break;
+
+					case kQueryGreaterThanOrEqual:
+						compare = GetGreaterThanOrEqualFunction(type, keymap);
+						break;
+
+					case kQueryGreaterThan:
+						compare = GetGreaterThanFunction(type, keymap);
+						break;
+
+					case kQueryContains:
+						if (type == Table::kColumnTypeStringASCII)
+						{
+							compare = &ContainsString<char>;
+						}
+						else if (type == Table::kColumnTypeStringUCS2)
+						{
+							compare = &ContainsString<char16_t>;
+						}
+						break;
 
 					default:
 						return;
@@ -181,6 +196,8 @@ REFLEX_NOINLINE CompiledQuery::CompiledQuery(const Table & input, ArrayView <Que
 				{
 					return;
 				}
+
+				items.Push<kAllocateNone>({ *column, i.c, compare });
 			}
 		}
 
@@ -260,7 +277,7 @@ Reflex::Data::QueryCompare * const Reflex::Data::kLessThan[Table::kNumColumnType
 	&Unavailable,
 	&LessThanArray<char>,
 	&LessThanArray<char>,
-	&Unavailable,
+	&LessThanArray<char16_t>,
 };
 
 Reflex::Data::QueryCompare * const Reflex::Data::kGreaterThanOrEqual[Table::kNumColumnType] =
@@ -292,7 +309,7 @@ Reflex::Data::QueryCompare * const Reflex::Data::kGreaterThanOrEqual[Table::kNum
 	&Unavailable,
 	&GreaterThanOrEqualBinary<char>,
 	&GreaterThanOrEqualBinary<char>,
-	&Unavailable,
+	&GreaterThanOrEqualBinary<char16_t>,
 };
 
 Reflex::Data::QueryCompare * const Reflex::Data::kGreaterThan[Table::kNumColumnType] =
@@ -324,7 +341,7 @@ Reflex::Data::QueryCompare * const Reflex::Data::kGreaterThan[Table::kNumColumnT
 	&Unavailable,
 	&GreaterThanBinary<char>,
 	&GreaterThanBinary<char>,
-	&Unavailable,
+	&GreaterThanBinary<char16_t>,
 };
 
 Reflex::Data::QueryCompare * const Reflex::Data::kInequal[Table::kNumColumnType] =

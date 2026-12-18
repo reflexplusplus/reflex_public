@@ -1,0 +1,26 @@
+include: "common.glx";
+
+Panel:
+{
+	size: 288,160;
+	render: x4;
+	bg:
+	Fill(colour: 228,237,246; corner: 10),
+	Text(font: Medium; value: "Metronome"; indent: 16,12; justify: top_left; colour: 64,86,108);
+
+	Popup:
+	{
+		size: 164,36;
+		bg: Fill(colour: 255; corner: 5), Border(colour: 164,183,202; corner: 5);
+		fg:
+		Text(font: Medium; indent: 12,0,32,0; justify: center; colour: 32),
+		Align(position: right; indent: 12,0; size: 10,5; content: TriangleFill(direction: bottom; colour: 64));
+
+		@State hover:
+		{
+			bg: Fill(colour: 255; corner: 5), Border(colour: 42,142,214; corner: 5);
+		};
+
+		@Alias menu;
+	};
+};

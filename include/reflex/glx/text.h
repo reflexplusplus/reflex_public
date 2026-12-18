@@ -33,34 +33,35 @@ public:
 
 	//lifetime
 
-	Text(bool multi_line = false) : m_multi_line(multi_line) {}
+	static Unretained<Text> Create(bool multi_line = false);
 
-	Text(const WString::View & value, bool multi_line = false);
+	static Unretained<Text> Create(WString && value, bool multi_line = false);
 
-	Text(WString && value, bool multi_line = false);
+	static Unretained<Text> Create(const WString::View & value, bool multi_line = false);
 
 
 
 	//content
 
-	void ClearValue();
+	void ClearValue() { SetValue(WString()); }
 
-	void SetValue(WString && value);
+	virtual void SetValue(WString && value) = 0;
 
 	void SetValue(const WString::View & value) { SetValue(WString(value)); }
 
-	WString::View GetView() const { return m_value; }
-
-
-	bool IsMultiLine() const { return m_multi_line; }
+	virtual WString::View GetView() const = 0;
 
 
 
-protected:
+	//logical lines, excluding line endings
 
-	WString m_value;
+	virtual bool IsMultiLine() const = 0;
 
-	bool m_multi_line;
+	virtual UInt GetNumLine() const = 0;
+
+	virtual WString::View GetLine(UInt idx) const = 0;
+
+	virtual UInt GetLineIndex(UInt offset) const = 0;
 };
 
 REFLEX_SET_TRAIT(Reflex::GLX::Text, IsSingleThreadExclusive);

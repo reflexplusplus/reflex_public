@@ -71,11 +71,7 @@ template <class TYPE> REFLEX_INLINE void WriteRaw(Archive & stream, const TYPE &
 
 template <class TYPE> REFLEX_INLINE void ArrayEncoder<TYPE>::StoreImpl(Archive & stream, const TYPE * data, UInt size)
 {
-	if constexpr (kIsSerializable<TYPE>)
-	{
-		REFLEX_LOOP_PTR(data, ptr, size) Detail::StoreImpl(stream, *ptr);
-	}
-	else if constexpr (kIsRawCopyable<TYPE>)
+	if constexpr (kIsRawSerializable<TYPE>)
 	{
 		stream.Append(Archive::View(Reinterpret<UInt8>(data), size * sizeof(TYPE)));
 	}
@@ -87,9 +83,13 @@ template <class TYPE> REFLEX_INLINE void ArrayEncoder<TYPE>::StoreImpl(Archive &
 
 template <class TYPE> REFLEX_INLINE void ArrayEncoder<TYPE>::StoreImpl(Archive & stream, const ArrayView <TYPE> & value)
 {
-	WriteRaw(stream, typename IndexType<Array<TYPE>>::Type(value.size));
+	auto size = typename IndexType<Array<TYPE>>::Type(value.size);
 
-	StoreImpl(stream, value.data, value.size);
+	REFLEX_ASSERT(size == value.size);
+
+	WriteRaw(stream, size);
+
+	StoreImpl(stream, value.data, size);
 }
 
 REFLEX_INLINE void StoreImpl(Archive & stream, bool value)
@@ -116,11 +116,7 @@ template <class ... VARGS> REFLEX_INLINE void StoreImpl(Archive & stream, const 
 {
 	using Type = Tuple <VARGS...>;
 
-	if constexpr ((kIsSerializable<VARGS> || ...))
-	{
-		SerializeTuple<0>(stream, value);
-	}
-	else if constexpr (kIsRawCopyable<Type>)
+	if constexpr (kIsRawSerializable<Type>)
 	{
 		stream.Append(Archive::View(Reinterpret<UInt8>(&value), sizeof(Type)));
 	}

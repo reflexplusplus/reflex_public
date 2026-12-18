@@ -11,9 +11,11 @@
 namespace DragAndDrop
 {
 	
+	using namespace Reflex;
+
 	class App;
 
-	extern Reflex::Output output;
+	extern Output output;
 	
 }
 
@@ -27,13 +29,13 @@ class DragAndDrop::App : public Reflex::Bootstrap::App
 {
 public:
 
-	static constexpr Reflex::WString::View kFileExt = L"dragdropdemo";
+	static constexpr WString::View kFileExt = L"dragdropdemo";
 
 
 
 	//ctr for abstract class
 
-	static Reflex::Unretained <App> Create();
+	static Unretained <App> Create();
 
 
 
@@ -43,6 +45,6 @@ public:
 
 protected:
 
-	using Reflex::Bootstrap::App::App;
+	using Bootstrap::App::App;
 
 };

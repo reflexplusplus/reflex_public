@@ -1,0 +1,337 @@
+@Font Body:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 13;
+	render: smooth;
+	antialias: true;
+};
+
+@Font Small:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 11;
+	render: smooth;
+	antialias: true;
+};
+
+@Font Display:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 22;
+	render: smooth;
+	antialias: true;
+};
+
+@Font Mono:
+{
+	path: ":res:Common/fonts/RobotoMono-Regular.ttf";
+	size: 12;
+	render: smooth;
+	antialias: true;
+};
+
+size: 960,640;
+bg_colour: 21,24,28;
+
+PopupBase:
+{
+	transition: 0.12;
+	size: 0,26;
+	margin: 1,0;
+	bg: Fill(colour: 44,48,55; corner: 5);
+	fg:
+	Text(font: Body; justify: left; indent: 8,0,21,0; overflow: ellipsis; colour: 224,230,237; value: &value),
+	Align(position: right; indent: 8,0; size: 8,4; content: TriangleFill(direction: bottom; colour: 158,168,181));
+	@State hover: { bg: Fill(colour: 59,65,74; corner: 5); };
+
+	menu:
+	{
+		padding: 4;
+		render: x4;
+		render_pad: 12;
+		bg: Shadow(blur: 10; colour: 0,48; corner: 7), Fill(colour: 36,40,46; corner: 7), Border(colour: 65,71,80; corner: 7);
+		body: { clip: true; };
+		option:
+		{
+			size: 198,28;
+			fg: Text(font: Body; justify: left; indent: 8,0; overflow: ellipsis; colour: 224,230,237);
+			@State hover: { bg: Fill(colour: 52,58,66; corner: 4); };
+			@State selected: { bg: Fill(colour: 41,72,63; corner: 4); };
+		};
+	};
+};
+
+Header:
+{
+	z_index: 1;
+	size: 0,40;
+	padding: 8,0;
+	bg: Fill(colour: 21,24,28),Line(position: bottom; offset: 0,2; colour: 255,16);
+
+	Preset: { inherit: PopupBase; size: 80,26; margin: 0,0,10,0; };
+
+	Chip:
+	{
+		render: x4;
+		transition: 0.15;
+		size: 60,28;
+		margin: 2,0;
+		bg: Border(colour: 71,78,88; corner: 5);
+		fg: Text(font: Body; justify: center; colour: 219,225,232; value: &value);
+		@State hover: { bg: Fill(colour: 50,55,62; corner: 6); };
+		@State selected:
+		{
+			bg: Fill(colour: 41,72,63; corner: 6);
+			fg: Text(font: Body; justify: center; colour: 121,225,196; value: &value);
+		};
+	};
+
+	BreadCrumb:
+	{
+		padding: 8,0;
+
+		clip: x;
+
+		Crumb:
+		{
+			size: 16,0;
+			transition: 0.25;
+			render_pad: 0,0,0,3;
+			bg: Text(font: Body; justify: center; indent: 8,0; overflow: ellipsis; colour: 158,168,181; value: &value);
+			@State hover:
+			{
+				bg: Text(font: Body; justify: center; indent: 8,0; overflow: ellipsis; colour: 224,230,237; value: &value);
+			};
+			@State selected:
+			{
+				bg: Text(font: Body; justify: center; indent: 8,0; overflow: ellipsis; colour: 238,241,246; value: &value);
+				fg: Line(position: bottom; indent: 4,-3; width: 3; colour: 238,241,246);
+			};
+			@State active:
+			{
+				bg: TextEdit(font: Body; justify: center; indent: 8,0; colour: 238,241,246; selection_colour: 45,99,87; selected_text_colour: 240,255,250);
+				fg: Line(position: bottom; indent: 4,-3; width: 3; colour: 238,241,246);
+			};
+		};
+
+		Separator:
+		{
+			size: 14,0;
+			render: x4;
+			fg: Align(position: center; size: 6; content: TriangleFill(direction: right; colour: 224,230,237));
+		};
+
+		Ellipsis: { size: 14,0; fg: Text(font: Body; justify: center; colour: 158,168,181; value: "..."); };
+	};
+};
+
+Stage:
+{
+	clip: true;
+	bg: Canvas(id: dots; colour: 55,60,67);
+
+	Frame:
+	{
+		bg:
+		Shadow(blur: 8; colour: 0,128),
+		Fill(colour: 35,39,46),
+		Border(colour: 91,100,112);
+		fg: Text(font: Mono; justify: bottom; indent: 0,0,0,-18; colour: 158,168,181; value: &dimensions);
+
+		@State selected: { bg_colour: 29,32,37; };
+	};
+
+	Grip:
+	{
+		size: 18,18;
+		bg: Fill(colour: 58,66,78; corner: 3),
+			Path(normalized: true; points: [0.27,0.72, 0.72,0.27]; width: 1.4; colour: 255),
+			Path(normalized: true; points: [0.55,0.74, 0.74,0.55]; width: 1.4; colour: 255);
+	};
+
+	Box:
+	{
+		clip: true;
+		bg_colour: 35,39,46;
+		fg: Border(colour: 91,100,112);
+		@State selected:
+		{
+			bg: Canvas(id: padding; colour: 44,99,83), Canvas(id: guides; colour: 128,88,48);
+			fg: Border(colour: 89,171,146);
+		};
+	};
+
+	Tile:
+	{
+		clip: true;
+		render: x4;
+
+		transition: 0.15;
+
+		colour: text_colour;
+
+		bg:
+		Fill(corner: 4; colour: fill_colour),
+		Border(corner: 4; colour: border_colour);
+
+		@Layer tile_labels: Group
+		(
+			content:
+			Text(font: Display; justify: center; indent: 4,0,4,22; overflow: ellipsis; value: &value),
+			Text(font: Mono; justify: center; indent: 0,30,0,0; value: &dimensions);
+		);
+
+		fg: tile_labels;
+
+		@State hover:
+		{
+			bg:
+			Fill(corner: 4; colour: fill_colour),
+			Border(corner: 4; colour: text_colour);
+		};
+		@State selected:
+		{
+			fg: Group(content: tile_labels), Border(corner: 4; width: 3; colour: text_colour);
+			@State hover: { bg: Fill(corner: 4; colour: fill_colour); };
+		};
+	};
+
+	Blue:
+	{
+		inherit: Tile;
+		@Colour text_colour: 167,208,255;
+		@Colour fill_colour: 47,67,94;
+		@Colour border_colour: 89,134,183;
+	};
+
+	Green:
+	{
+		inherit: Tile;
+		@Colour text_colour: 152,246,212;
+		@Colour fill_colour: 36,83,72;
+		@Colour border_colour: 91,167,142;
+	};
+
+	Apricot:
+	{
+		inherit: Tile;
+		@Colour text_colour: 255,198,157;
+		@Colour fill_colour: 85,64,51;
+		@Colour border_colour: 166,123,88;
+	};
+
+	Enter:
+	{
+		size: 148,34;
+		margin: 0,0,0,14;
+		transition: 0.15;
+
+		render: true;
+
+		bg:
+		Fill(colour: 21,24,28);
+
+		fg:
+		Text(font: Body; justify: center; indent: 12,0; overflow: ellipsis; colour: 255,128; value: &value),
+		Border(colour: 91,100,112,128);
+
+		@State hover:
+		{
+			fg:
+			Text(font: Body; justify: center; indent: 12,0; overflow: ellipsis; colour: 255,160; value: &value),
+			Border(colour: 91,100,112,160);
+		};
+	};
+};
+
+Inspector:
+{
+	size: 320,0;
+	padding: 16,6;
+	bg_colour: 32,35,40;
+
+	fg:
+	InnerShadow(width: 4,0,0,0; colour: 0,32);
+
+	Heading:
+	{
+		size: 0,34;
+		fg: Text(font: Small; justify: left; colour: 158,168,181; value: &value);
+	};
+
+	Row:
+	{
+		render: x4;
+		size: 0,30;
+	};
+
+	Caption: { size: 80,0; fg: Text(font: Body; justify: left; colour: 190,198,208; value: &value); };
+	Axes: { size: 52,0; };
+	Fixed: { size: 52,0; fg: Text(font: Body; justify: center; colour: 158,168,181; value: &value); };
+	Divider: { size: 0,1; margin: 0,9,0,8; bg_colour: 54,59,67; };
+
+	Option:
+	{
+		transition: 0.15;
+		size: 0,26;
+		margin: 1,0;
+		bg: Fill(colour: 44,48,55; corner: 5);
+		fg: Text(font: Body; justify: center; colour: 206,212,220; value: &value);
+		@State hover: { bg: Fill(colour: 59,65,74; corner: 5); };
+		@State selected:
+		{
+			bg: Fill(colour: 41,72,63; corner: 5);
+			fg: Text(font: Body; justify: center; colour: 121,225,196; value: &value);
+		};
+	};
+	Popup: { inherit: PopupBase; };
+
+	Field:
+	{
+		size: 0,26;
+		margin: 1,0;
+		clip: true;
+		bg: Fill(colour: 25,28,33; corner: 5), Border(colour: 51,56,64; corner: 5);
+		fg: Text(font: Mono; justify: right; indent: 8,0; colour: 224,230,237; value: &value);
+		@State hover: { bg: Fill(colour: 36,41,48; corner: 5); };
+		@State selected: { bg: Border(colour: 190,80,68; corner: 5); };
+		@State active:
+		{
+			bg: Border(colour: 100,210,179; corner: 5);
+			fg: TextEdit(font: Mono; justify: right; indent: 8,0; colour: 238,241,246; selection_colour: 45,99,87; selected_text_colour: 240,255,250);
+		};
+	};
+
+	Action:
+	{
+		render: x4;
+		transition: 0.15;
+		size: 0,29;
+		margin: 1,3;
+		bg: Border(colour: 71,78,88; corner: 5);
+		fg: Text(font: Body; justify: center; colour: 216,223,231; value: &value);
+		@State hover: { bg: Fill(colour: 43,53,56; corner: 5), Border(colour: 96,140,131; corner: 5); };
+		@State inactive:
+		{
+			bg: Border(colour: 52,57,64; corner: 5);
+			fg: Text(font: Body; justify: center; colour: 114,124,136; value: &value);
+		};
+	};
+
+	Add:
+	{
+		inherit: Action;
+		bg: Border(colour: 75,121,110; corner: 5);
+		margin: 1,8,1,3;
+		fg: Text(font: Body; justify: center; colour: 121,225,196; value: "+  Add Child");
+	};
+
+
+	Delete:
+	{
+		inherit: Action;
+		bg: Border(colour: 102,70,74; corner: 5);
+		fg: Text(font: Body; justify: center; colour: 237,166,161; value: &value);
+		@State hover: { bg: Fill(colour: 72,45,50; corner: 5), Border(colour: 156,91,98; corner: 5); };
+	};
+};

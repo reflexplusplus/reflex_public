@@ -1,0 +1,151 @@
+@Font DialogText:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 14;
+};
+
+@SVG fileIcons:
+{
+	path: ":res:Common/file_dialog.svg";
+	size: 18;
+};
+
+padding: 24;
+
+Panel:
+{
+	padding: 12;
+
+	bg:
+	Shadow(colour: 0,64),
+	Fill(colour: 23,24,26);
+};
+
+Sidebar:
+{
+	size: 172,0;
+	margin: 0,0,12,0;
+	clip: true;
+	y: { size: 32; bg: Bar(indent: 12,4; range: &range; region: &region; content: Fill(colour: 78,81,86)); };
+};
+Shortcut:
+{
+	size: 0,42;
+	margin: 0,0,8,0;
+	clip: true;
+	fg:
+	Image(source: fileIcons > folder; anchor: left; indent: 10,0; colour: 140,166,198),
+	Text(font: DialogText; indent: 36,0,6,0; justify: left; colour: 216,219,224);
+	@State hover: { bg: Fill(colour: 36,38,41); };
+	@State selected: { bg: Fill(colour: 31,54,80); };
+};
+Navigation:
+{
+	size: 40;
+	margin: 0,0,0,10;
+};
+Button:
+{
+	size: 88,40;
+	margin: 4,0,0,0;
+	transition: 0.12;
+	bg: Fill(colour: 39,41,45);
+	fg: Text(font: DialogText; colour: 225,227,231; justify: center);
+	@State hover: { bg: Fill(colour: 53,56,61); };
+	@State inactive: { fg: Text(font: DialogText; colour: 123,127,134; justify: center); };
+};
+Cancel: { inherit: Button; margin: 0; };
+Primary:
+{
+	inherit: Button;
+	bg: Fill(colour: 38,99,172);
+	fg: Text(font: DialogText; colour: 255; justify: center);
+	@State hover: { bg: Fill(colour: 46,115,196); };
+	@State inactive: { bg: Fill(colour: 32,34,37); };
+};
+Locations:
+{
+	size: 40;
+	transition: 0.12;
+	fg: Image(source: fileIcons > home; anchor: center; colour: 180,184,190);
+	@State hover: { fg: Image(source: fileIcons > home; anchor: center; colour: 255); };
+};
+Up:
+{
+	size: 40;
+	transition: 0.12;
+	fg: Image(source: fileIcons > back; anchor: center; colour: 180,184,190);
+	@State hover: { fg: Image(source: fileIcons > back; anchor: center; colour: 255); };
+	@State inactive: { fg: Image(source: fileIcons > back; anchor: center; colour: 80,83,88); };
+};
+NewFolder:
+{
+	render: x4;
+	size: 40;
+	transition: 0.12;
+	fg: Image(source: fileIcons > newFolder; anchor: center; colour: 180,184,190);
+	@State hover: { fg: Image(source: fileIcons > newFolder; anchor: center; colour: 255); };
+	@State inactive: { fg: Image(source: fileIcons > newFolder; anchor: center; colour: 80,83,88); };
+};
+Location:
+{
+	clip: true;
+	fg: Text(font: DialogText; indent: 4,0; justify: left; colour: 240,241,243);
+};
+FileFrame:
+{
+	clip: true;
+	fg: Border(colour: 255,32);
+};
+Files:
+{
+	y:
+	{
+		size: 24;
+		render: x4;
+		bg: Bar(indent: 8; content: Fill(colour: 255,32; corner: 4));
+	};
+};
+Folder:
+{
+	size: 0,42;
+	bg: Line(position: bottom; indent: 12,0; colour: 30,32,35);
+	fg:
+	Image(source: fileIcons > folder; anchor: left; indent: 14,0; colour: 125,169,218),
+	Text(font: DialogText; indent: 44,0,24,0; justify: left; colour: 216,219,224),
+	Align(position: right; indent: 12,0; size: 5,8; content: TriangleFill(direction: right; colour: 88,94,103));
+	@State hover: { bg: Fill(colour: 30,32,36); };
+	@State selected: { bg: Fill(indent: -32,0;colour: 31,54,80); };
+};
+Place: { inherit: Folder; };
+Document:
+{
+	inherit: Folder;
+	fg:
+	Image(source: fileIcons > file; anchor: left; indent: 14,0; colour: 161,168,179),
+	Text(font: DialogText; indent: 44,0,12,0; justify: left; colour: 216,219,224);
+};
+Empty:
+{
+	fg: Text(font: DialogText; justify: center; colour: 255,96);
+};
+Name:
+{
+	size: 0,40;
+	margin: 0,10,0,0;
+	clip: true;
+	bg: Fill(colour: 13,14,16), Border(colour: 61,64,69);
+	content:
+	{
+		fg: Text(font: DialogText; indent: 12,0; justify: left; colour: 236,237,240);
+		@State active:
+		{
+			fg: TextEdit(font: DialogText; indent: 12,0; justify: left; colour: 246; selection_colour: 42,91,151);
+		};
+	};
+};
+Footer: { size: 0,40; margin: 0,10,0,0; };
+Message: { clip: true; fg: Text(font: DialogText; indent: 4,0; justify: left; colour: 160,164,171); };
+Shade: { bg: Fill(colour: 0,0,0,170); padding: 16; };
+Prompt: { inherit: Panel; padding: 16; };
+Question: { clip: true; fg: Text(font: DialogText; justify: left; colour: 236,237,240); };

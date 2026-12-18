@@ -380,6 +380,12 @@
 				},
 
 				{
+					@UInt64 TypeID: 13575353151103440133;
+
+					Name: "text_align";
+				},
+
+				{
 					IsRef: true;
 
 					@UInt64 TypeID: 688282296029025541;

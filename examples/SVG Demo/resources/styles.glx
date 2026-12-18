@@ -1,6 +1,6 @@
 @Font Code:
 {
-	path: "fonts/Roboto_Mono/static/RobotoMono-Regular.ttf";
+	path: ":res:Common/fonts/RobotoMono-Regular.ttf";
 
 	size: 12;
 };
@@ -17,20 +17,20 @@ Button:
 
 	bg:
 	Fill(colour: 232; corner: 2),
-	Text(font: Code; indent: 8,2; justify: center; value: &value; colour: 72);
+	Text(font: Code; indent: 8,2; justify: center; colour: 72);
 
 	@State hover:
 	{
 		bg:
 		Fill(colour: 236; corner: 2),
-		Text(font: Code; indent: 8,2; justify: center; value: &value; colour: 72);
+		Text(font: Code; indent: 8,2; justify: center; colour: 72);
 	};
 
 	@State selected:
 	{
 		bg:
 		Fill(colour: 0,200,255; corner: 2),
-		Text(font: Code; indent: 8,2; justify: center; value: &value; colour: 255);
+		Text(font: Code; indent: 8,2; justify: center; colour: 255);
 	};
 };
 

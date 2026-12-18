@@ -14,9 +14,9 @@ namespace Reflex::GLX
 	class Menu;
 
 
-	AlreadyRetained <Object> AddMenuSection(Menu & menu, const WString::View & label);
+	AlreadyRetained <Object> AddMenuSection(Menu & menu, const WString::View & label, Key32 style_id = K32("section"));
 
-	AlreadyRetained <Object> AddMenuOption(Menu & menu, const WString::View & label, bool selected = false);
+	AlreadyRetained <Object> AddMenuOption(Menu & menu, const WString::View & label, bool selected = false, Key32 style_id = K32("option"));
 
 
 	void BindMenuSelect(Menu & menu, const Function <void(UInt)> & onselect);

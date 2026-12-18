@@ -2,7 +2,7 @@ include: "common.glx";
 
 @Font Medium:
 {
-	path: "fonts/OpenSans/static/OpenSans/OpenSans-Regular.ttf";
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
 	size: 14;
 };
 
@@ -14,14 +14,14 @@ DragEdit:
 	bg:
 	Fill(colour: 244; corner: 4),
 	Border(colour: 176; width: 1; corner: 4),
-	Text(font: Medium; value: &value; colour: 40; justify: center);
+	Text(font: Medium; colour: 40; justify: center);
 
 	@State hover:
 	{
 		bg:
 		Fill(colour: 255; corner: 4),
 		Border(colour: 42,142,214; width: 1; corner: 4),
-		Text(font: Medium; value: &value; colour: 24; justify: center);
+		Text(font: Medium; colour: 24; justify: center);
 	};
 
 	@State active:
@@ -29,6 +29,6 @@ DragEdit:
 		bg:
 		Fill(colour: 235,246,255; corner: 4),
 		Border(colour: 42,142,214; width: 2; corner: 4),
-		TextEdit(font: Medium; value: &value; colour: 24; justify: center);
+		TextEdit(font: Medium; colour: 24; justify: center);
 	};
 };

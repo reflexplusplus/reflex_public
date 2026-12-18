@@ -186,6 +186,8 @@ Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::MenuImpl::AddItem(Wil
 
 Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::MenuImpl::AddSeparator()
 {
+	REFLEX_DEBUG_WARN(output, GLX::style_not_found, IsValid(*m_cstyle->separator), "Menu style 'separator' not found");
+
 	auto item = New<Object>();
 
 	item->SetStyle(m_cstyle->separator);
@@ -224,6 +226,8 @@ Reflex::AlreadyRetained <Reflex::GLX::Menu> Reflex::GLX::MenuImpl::AddSubMenu(Wi
 
 Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::MenuImpl::AddItem(const WString::View & label)
 {
+	REFLEX_DEBUG_WARN(output, GLX::style_not_found, IsValid(*m_cstyle->item), "Menu style 'item' not found");
+
 	return AddItem(CreateWithLabel(label, m_cstyle->item));
 }
 
@@ -238,6 +242,8 @@ Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::MenuImpl::AddSeparato
 
 Reflex::AlreadyRetained <Reflex::GLX::Menu> Reflex::GLX::MenuImpl::AddSubMenu(const WString::View & label)
 {
+	REFLEX_DEBUG_WARN(output, GLX::style_not_found, IsValid(*m_cstyle->folder), "Menu style 'folder' not found");
+
 	auto submenu = AddSubMenu(CreateWithLabel(label, m_cstyle->folder), Create());
 
 	submenu->SetStyle(GetStyle());
@@ -281,7 +287,11 @@ bool Reflex::GLX::MenuImpl::OpenSubMenu(Object & item)
 
 void Reflex::GLX::MenuImpl::OnSetStyle(const GLX::Style & style)
 {
-	m_cstyle = Detail::Compile<ComputedStyle>(style);
+	{
+		REFLEX_DEBUG_WARN_SCOPE(GLX::style_not_found, false);
+
+		m_cstyle = Detail::Compile<ComputedStyle>(style);
+	}
 
 	ScrollArea::OnSetStyle(style);
 }
@@ -561,16 +571,16 @@ Reflex::Unretained <Reflex::GLX::Menu> Reflex::GLX::Menu::Create()
 	return REFLEX_CREATE(MenuImpl);
 }
 
-Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::AddMenuSection(Menu & menu, const WString::View & label)
+Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::AddMenuSection(Menu & menu, const WString::View & label, Key32 style_id)
 {
-	auto item = CreateWithLabel(label, menu.GetStyle()["section"]);
+	auto item = CreateWithLabel(label, menu.GetStyle()[style_id]);
 
 	return menu.AddSeparator(item);
 }
 
-Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::AddMenuOption(Menu & menu, const WString::View & label, bool selected)
+Reflex::AlreadyRetained <Reflex::GLX::Object> Reflex::GLX::AddMenuOption(Menu & menu, const WString::View & label, bool selected, Key32 style_id)
 {
-	auto item = menu.AddItem(CreateWithLabel(label, menu.GetStyle()["option"]));
+	auto item = menu.AddItem(CreateWithLabel(label, menu.GetStyle()[style_id]));
 
 	Select(item, selected);
 

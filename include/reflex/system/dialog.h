@@ -1,6 +1,6 @@
 #pragma once
 
-#include "types.h"
+#include "file_handle.h"
 
 
 
@@ -22,10 +22,14 @@ namespace Reflex::System
 
 	Reference <Task> ShowMessageBox(UInt32 type, const WString & title, const ArrayView <WString> & text, UInt32 button_flags, const Function<void(UInt32 clicked_button)> & callback);
 
-	Reference <Task> SelectExternalResource(const ArrayView <WString> & mime_types, ExternalResourceRef::AccessMode access_type, bool allow_multiple, const Function<void(const Array<Reference<ExternalResourceRef>> & urls)> & callback);
+	
+	Reference <Task> SelectExternalResource(const ArrayView <WString> & mime_types, bool writable, bool allow_multiple, const Function<void(const Array<Array<UInt8>> & tokens)> & callback);
 
-	// Note: the first element in mime_types determines type of resulting file, the remaining types will tell which file types are shown in the picker
-	Reference <Task> CreateExternalResource(const ArrayView <WString> & mime_types, ExternalResourceRef::AccessMode access_type, const WString::View & suggested_name, const Function<void(const Array<Reference<ExternalResourceRef>> & urls)> & callback);
+	Reference <Task> CreateExternalResource(const WString::View & mime_type, const WString::View & suggested_name, const Function<void(const Array<UInt8> & token)> & callback);
+
+	[[nodiscard]] Unretained <FileHandle> OpenExternalResource(ArrayView <UInt8> token, FileHandle::Mode mode = FileHandle::kModeRead);
+
+	WString GetExternalResourceName(ArrayView <UInt8> token);
 
 
 	enum VirtualKeyboardInputType : Reflex::UInt8

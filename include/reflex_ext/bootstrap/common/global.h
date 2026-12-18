@@ -35,6 +35,8 @@ public:
 
 	[[nodiscard]] static Unretained <Global> Acquire(CString::View vendor, CString::View product, WString::View project_dir, Key32 resource_group = kNullKey);
 
+	[[nodiscard]] static Unretained <Global> Acquire(CString::View vendor, CString::View product, WString::View project_dir, ArrayView <Pair <Key32, WString::View>> resource_paths, ArrayView <CString::View> cmdline = {});
+
 
 	[[nodiscard]] virtual Unretained <Object> CreateDeepLinkListener(const Function<void(CString::View)> & callback) = 0;
 
@@ -60,7 +62,7 @@ public:
 
 protected:
 
-	Global(CString::View vendor, CString::View product, WString::View project_dir, Key32 resources_subdomain);
+	Global(CString::View vendor, CString::View product, WString::View project_dir, ArrayView <Pair <Key32, WString::View>> resource_paths);
 
 };
 

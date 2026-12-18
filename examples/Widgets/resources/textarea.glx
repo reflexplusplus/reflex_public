@@ -1,0 +1,104 @@
+include: "common.glx";
+
+@Font Title:
+{
+	path: ":res:Common/fonts/OpenSans-Regular.ttf";
+	size: 17;
+	render: smooth;
+	antialias: true;
+};
+
+Panel:
+{
+	size: 164,0;
+	padding: 18,16;
+};
+
+Form:
+{
+	inherit: Panel;
+	bg: Line(position: right; colour: 210);
+};
+
+Heading:
+{
+	size: 0,36;
+	margin: 0,0,0,10;
+	fg: Text(font: Title; justify: left; colour: 32,46,58);
+};
+
+Caption:
+{
+	size: 0,24;
+	fg: Text(font: Medium; justify: left; colour: 68,82,96);
+};
+
+Input:
+{
+	render: x4;
+	
+	transition: 0.125;
+
+	bg: Fill(colour: 255; corner: 5);
+	fg: Border(colour: 209,216,222; corner: 5);
+
+	body:
+	{
+		clip: true;
+	};
+
+	@State active:
+	{ 
+		fg: Border(colour: 42,142,214; corner: 5);
+	};
+};
+
+Field:
+{
+	inherit: Input;
+
+	size: 0,34;
+	margin: 0,0,0,12;
+
+	content:
+	{
+		transition: 0.125;
+		
+		bg: Text(font: Medium; value: &hint; indent: 9,0; justify: left; colour: 128,139,150);
+
+		@State used:
+		{
+			bg: Text(font: Medium; indent: 9,0; justify: left; colour: 32,46,58);
+		};
+
+		@State active:
+		{
+			bg: TextEdit(font: Medium; indent: 9,0; justify: left; colour: 32,46,58; selection_colour: 185,222,250);
+		};
+	};
+};
+
+Scrollbar:
+{
+	size: 12;
+	
+	bg: Bar(range: &range; region: &region; content: Fill(indent: 3; corner: 3; colour: 152,164,176));
+};
+
+Editor:
+{
+	inherit: Input;
+	
+	x: { inherit: Scrollbar; };
+	y: { inherit: Scrollbar; };
+	
+	content:
+	{
+		fg: Text(font: Medium; indent: 12; justify: top_left; colour: 32,46,58; line_space: 6);
+		
+		@State active:
+		{
+			fg: TextEdit(font: Medium; indent: 12; justify: top_left; colour: 32,46,58; line_space: 6; selection_colour: 185,222,250);
+		};
+	};
+};

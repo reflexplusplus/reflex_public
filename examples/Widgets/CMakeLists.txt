@@ -24,6 +24,8 @@ reflex_add_app(Widgets
         code/widgets/rangebar.cpp
         code/widgets/zone.cpp
         code/widgets/popup.cpp
+        code/widgets/menu.cpp
+        code/widgets/textarea.cpp
     NAME               "Widgets"
     VENDOR             "Reflex++"
     PACKAGE_ID_VENDOR  "reflexplusplus"

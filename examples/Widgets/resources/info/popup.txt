@@ -1,3 +1,3 @@
-Popup opens a contextual menu anchored to its trigger and dismisses when focus leaves the popup.
+Click the note length and choose a different value. Reopen the popup to see the checkmark beside your choice. Reset restores the quarter note.
 
-This demo provides two actions that log when selected and uses the shared menu style from the C++ Audio Plugin template.
+Popup opens an anchored menu. Its parent fills the menu on each open. AddMenuOption uses the option style, AddSeparator uses separator and AddItem uses item.

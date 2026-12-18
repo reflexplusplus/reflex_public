@@ -11,7 +11,13 @@
 namespace Reflex::Bootstrap
 {
 
-	template <class INSTANCE> Unretained <Global> StartAudioPlugin(System::AudioPlugin::Configuration & config, const CString::View & vendor, const CString::View & product, Key32 resources_subdomain, const char * entry);
+	template <class INSTANCE> Unretained <Global> StartAudioPlugin(System::AudioPlugin::Configuration & config, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry);
+
+	template <class INSTANCE> Unretained <Global> StartAudioPlugin(System::AudioPlugin::Configuration & config, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry);
+
+	template <class INSTANCE> Unretained <Global> StartAudioPlugin(System::AudioPlugin::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry);
+
+	template <class INSTANCE> Unretained <Global> StartAudioPlugin(System::AudioPlugin::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry);
 
 }
 
@@ -21,9 +27,24 @@ namespace Reflex::Bootstrap
 //
 //impl
 
-template <class INSTANCE> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartAudioPlugin(System::AudioPlugin::Configuration & config, const CString::View & vendor, const CString::View & product, Key32 resources_subdomain, const char * entry)
+template <class INSTANCE> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartAudioPlugin(System::AudioPlugin::Configuration & config, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry)
 {
-	auto global = Global::Acquire(vendor, product, Detail::ExtractProjectDir(entry), resources_subdomain);
+	return StartAudioPlugin<INSTANCE>(config, {}, vendor, product, resources_subdomain, entry);
+}
+
+template <class INSTANCE> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartAudioPlugin(System::AudioPlugin::Configuration & config, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry)
+{
+	return StartAudioPlugin<INSTANCE>(config, {}, vendor, product, resource_paths, entry);
+}
+
+template <class INSTANCE> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartAudioPlugin(System::AudioPlugin::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, Key32 resources_subdomain, const char * entry)
+{
+	return StartAudioPlugin<INSTANCE>(config, cmdline, vendor, product, { { resources_subdomain, L"resources/" } }, entry);
+}
+
+template <class INSTANCE> inline Reflex::Unretained <Reflex::Bootstrap::Global> Reflex::Bootstrap::StartAudioPlugin(System::AudioPlugin::Configuration & config, ArrayView <CString::View> cmdline, CString::View vendor, CString::View product, ArrayView <Pair <Key32, WString::View>> resource_paths, const char * entry)
+{
+	auto global = Global::Acquire(vendor, product, Detail::ExtractProjectDir(entry), resource_paths, cmdline);
 	
 	config.classes = INSTANCE::MakeClasses();
 

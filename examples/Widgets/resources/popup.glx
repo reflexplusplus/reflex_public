@@ -3,7 +3,22 @@ include: "common.glx";
 Popup:
 {
 	render: x4;
-	size: 24;
-	bg: TriangleFill(indent: 5,4; direction: bottom; colour: 192; corner: 3);
+	
+	size: 156,34;
+	
+	bg: 
+	Fill(colour: 255; corner: 5), Border(colour: 188; corner: 5);
+	
+	fg:
+	Text(font: Medium; indent: 12,0,32,0; justify: left; colour: 32),
+	Align(position: right; indent: 12,0; size: 10,5; content: TriangleFill(direction: bottom; colour: 64));
+	
+	@State hover: 
+	{ 
+		bg: 
+		Fill(colour: 255; corner: 5),
+		Border(colour: 42,142,214; corner: 5);
+	};
+
 	@Alias menu;
 };

@@ -291,6 +291,8 @@ class Reflex::System::AudioPlugin::Lock
 {
 public:
 
+	REFLEX_NONCOPYABLE(Lock);
+
 	//lifetime
 
 	Lock(AudioPlugin & audioplugin);

@@ -17,7 +17,7 @@ namespace _PRODUCT-NAME-SYMBOL_
 
 		//lifetime
 
-		ConsoleSession(Reflex::ArrayView <Reflex::CString::View> cmdline, Reflex::CString::View vendor, Reflex::CString::View product);
+		ConsoleSession(Reflex::ArrayView <Reflex::CString::View> cmdline);
 
 
 		//access
@@ -33,10 +33,6 @@ namespace _PRODUCT-NAME-SYMBOL_
 
 
 	private:
-
-		Reflex::Reference <Reflex::Object> m_debug_module;
-
-		Reflex::Reference <Reflex::File::VirtualFileSystem> m_filesystem;
 
 		Reflex::Reference <Reflex::System::FileHandle> m_standard_in;
 

@@ -1,0 +1,19 @@
+<resources output="code/resources.cpp">
+
+	<Config public="true">
+		<bool id="ide.texteditor.tab_spaces" value="0"/>
+		<bool id="view.allow_init_animations" value="true"/>
+	</Config>
+
+	<layout_explorer>
+		<folder path="resources" public="true" compress="auto"/>
+	</layout_explorer>
+
+	<Common>
+		<file id="fonts/OpenSans-OFL.txt" path="../common/resources/fonts/OpenSans-OFL.txt" public="true" compress="auto"/>
+		<file id="fonts/OpenSans-Regular.ttf" path="../common/resources/fonts/OpenSans-Regular.ttf" public="true" compress="auto"/>
+		<file id="fonts/RobotoMono-Regular.ttf" path="../common/resources/fonts/RobotoMono-Regular.ttf" public="true" compress="auto"/>
+		<file id="fonts/Roboto_Mono-OFL.txt" path="../common/resources/fonts/Roboto_Mono-OFL.txt" public="true" compress="auto"/>
+	</Common>
+
+</resources>

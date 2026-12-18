@@ -18,11 +18,12 @@ namespace Reflex::Data
 
 	enum QueryOp : UInt32
 	{
-		kQueryEquals = K32("="),
+		kQueryEqual = K32("="),
+		kQueryInequal = K32("!="),
 		kQueryLessThan = K32("<"),
 		kQueryGreaterThanOrEqual = K32(">="),
 		kQueryGreaterThan = K32(">"),
-		kQueryInequal = K32("!="),
+		kQueryContains = K32("contains"),	//case-insensitive substring, ASCII and UCS-2 only
 	};
 
 	enum AggregateOp : UInt32
@@ -155,5 +156,5 @@ template <Reflex::Data::QueryOp OP, class TYPE> inline Reflex::Data::QueryData R
 
 template <class TYPE> inline Reflex::Data::QueryData Reflex::Data::Equals(Key32 id, const TYPE & value)
 {
-	return MakeQuery<kQueryEquals>(id, value); 
+	return MakeQuery<kQueryEqual>(id, value);
 }

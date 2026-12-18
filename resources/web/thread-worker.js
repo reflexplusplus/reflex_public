@@ -1,4 +1,4 @@
-import { createImports } from "./worker-imports.js?r6-dev";
+import { createImports, loadApplicationImports } from "./worker-imports.js?r7-dev";
 
 let instance;
 let assertionMessage;
@@ -15,8 +15,10 @@ self.onmessage = async ({ data }) => {
                     throw new Error(`${item.name} requires the Reflex application/rendering worker`);
                 };
             }
+            const onInstance = await loadApplicationImports(imports, data, "pthread");
             instance = await WebAssembly.instantiate(data.module, imports);
             if (typeof instance.exports.wasi_thread_start !== "function") throw new Error("Missing wasi_thread_start export");
+            await onInstance?.(instance);
             // No reactor initialization: process constructors run only once.
             self.postMessage({ type: "thread-ready" });
         } else if (data.type === "run") {
