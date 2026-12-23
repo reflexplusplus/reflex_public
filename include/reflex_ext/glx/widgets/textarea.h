@@ -53,6 +53,12 @@ public:
 
 
 
+protected:
+
+	bool OnEvent(Object & src, Event & e) override;
+
+
+
 private:
 
 	const Key32 m_textid;

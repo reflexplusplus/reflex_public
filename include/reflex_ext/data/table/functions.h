@@ -14,7 +14,7 @@ namespace Reflex::Data
 	CString::View GetKey(const KeyMap & keymap, Key32 key);
 
 
-	void ImportRow(const Table::RowCursor & row, const PropertySet & fields);
+	void ImportRow(const PropertySet & fields, const Table::RowCursor & row);
 
 	void ExportRow(const Table::ConstRowCursor & row, PropertySet & fields);
 
@@ -54,7 +54,7 @@ using PropertyConverter = Tuple <const TypeID *, PropertyImportFunction, Propert
 
 template <class TYPE> Reflex::Detail::RangeHolder < Table::CellReader <TYPE> > Iterate(const Table & table, const Table::ColumnInfo & col);
 
-void ImportRow(ArrayView <PropertyConverter> converters, KeyMap * keymap, const Table::RowCursor & row, ArrayView <Table::ColumnInfo> columns, const PropertySet & fields);	//optimisation -> supply less columns
+void ImportRow(ArrayView <PropertyConverter> converters, KeyMap * keymap, const PropertySet & fields, const Table::RowCursor & row, ArrayView <Table::ColumnInfo> columns);	//optimisation -> supply less columns
 
 void ExportRow(ArrayView <PropertyConverter> converters, const KeyMap * keymap, const Table::ConstRowCursor & row, PropertySet & fields);
 
@@ -71,9 +71,9 @@ extern const PropertyConverter kPropertyConverters[Table::kNumColumnType];
 
 REFLEX_END
 
-inline void Reflex::Data::ImportRow(const Table::RowCursor & row, const PropertySet & fields)
+inline void Reflex::Data::ImportRow(const PropertySet & fields, const Table::RowCursor & row)
 {
-	Detail::ImportRow(ToView(Detail::kPropertyConverters), nullptr, row, row.table->GetColumns(), fields);
+	Detail::ImportRow(ToView(Detail::kPropertyConverters), nullptr, fields, row, row.table->GetColumns());
 }
 
 inline Reflex::Data::PropertySet Reflex::Data::ExportRow(const Table::ConstRowCursor & row)

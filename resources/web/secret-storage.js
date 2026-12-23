@@ -1,5 +1,5 @@
 // The page owns the dedicated worker. Wasm callers send pointers and wait for a reply.
-export function createSecretStorageManager(memory, enabled) {
+export function createSecretStorageManager(memory) {
     let current;
     let nextHandle = 1;
     let nextRequest = 1;
@@ -32,7 +32,7 @@ export function createSecretStorageManager(memory, enabled) {
         const { port1, port2 } = new MessageChannel();
         let worker;
         try {
-            worker = new Worker(new URL("./secret-storage-worker.js?r7-dev", import.meta.url), { type: "module" });
+            worker = new Worker(new URL("./secret-storage-worker.js?r8-dev", import.meta.url), { type: "module" });
             worker.postMessage({ memory, port: port2 }, [port2]);
         } catch (error) {
             worker?.terminate();
@@ -69,10 +69,6 @@ export function createSecretStorageManager(memory, enabled) {
         handle: ({ data }) => {
             if (data.type !== "secret-request") return false;
             const { operation, handle, pointer, reply: address } = data;
-            if (!enabled) {
-                reply(address, -1);
-                return true;
-            }
             let session = current;
             if (operation === 0) {
                 try { session ??= start(); }

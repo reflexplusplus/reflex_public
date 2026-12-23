@@ -14,20 +14,42 @@ Reflex::Bootstrap::App::App(UInt32 magic, UInt16 chunkversion)
 	SetProperty("session", session);	//this is "published" because PublishAppView needs to access it (due to legacy dependencies, PublishAppView can not assume app is a Bootstrap::App)
 
 	AttachSessionListener();
+
+	switch (System::kEnvironmentType)
+	{
+	case System::kEnvironmentTypeDesktopApp:
+	case System::kEnvironmentTypeMobileApp:
+	case System::kEnvironmentTypeWebApp:
+		m_prefs_listener = global->prefs->CreateListener([this](File::PersistentPropertySet::Notification n, Key32)
+		{
+			if (n == File::PersistentPropertySet::kNotificationStore) StoreSessionPreferences();
+		});
+		break;
+
+	default:
+		break;
+	}
 }
 
 void Reflex::Bootstrap::App::OnReleaseData()
 {
 	//slight mis-use of this callback (the main purpose is for draining circular references in VM)
-	//System::Instance guaranetees to call it prior to destruction, so we use it here to avoid c++ problem of virtual functions not working in destructor
+	//System::Instance guarantees to call it prior to destruction, so we use it here to avoid c++ problem of virtual functions not working in destructor
 
+	m_prefs_listener.Clear();
+
+	StoreSessionPreferences();
+
+	UnsetProperty<File::PersistentPropertySet>("session");
+}
+
+void Reflex::Bootstrap::App::StoreSessionPreferences()
+{
 	Data::Archive stream;
 
 	session->Serialize(stream);
 
 	Data::SetBinary(global->prefs, magic, stream);
-
-	UnsetProperty<File::PersistentPropertySet>("session");
 }
 
 bool Reflex::Bootstrap::App::Open(const WString & path)
@@ -95,6 +117,14 @@ bool Reflex::Bootstrap::App::Save(const WString & path)
 void Reflex::Bootstrap::App::Notify(bool edited)
 {
 	if (edited) m_edited = true;
+
+#if defined(REFLEX_ARCH_WEBASM)
+	//web does not have reliable shutdown, ensure state is not lost
+	if (System::GetThreadID() == GetMainThreadID())
+	{
+		Cast<GlobalImpl>(global)->m_prefs_monitor.Invalidate();
+	}
+#endif
 
 	StateMt::Notify();
 }

@@ -1,0 +1,71 @@
+html, body { margin: 0; overflow: hidden; background: #282828; color: #ddd; font: 14px system-ui; }
+body { box-sizing: border-box; height: 100dvh; display: flex; flex-direction: column; }
+#stage { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; --viewport-padding: 32px; --scrollbar-size: 32px; --scrollbar-thumb: 10px; }
+@media (pointer: coarse) {
+    #stage { --viewport-padding: 0px; --scrollbar-size: 40px; --scrollbar-thumb: 12px; }
+}
+canvas { display: block; touch-action: none; }
+@media (pointer: fine) {
+    .reflex-surface { box-shadow: 0 12px 24px rgba(0, 0, 0, 0.40); }
+}
+#loading {
+    position: fixed; inset: 0; margin: auto; width: 104px; height: 104px;
+    display: grid; place-items: center; pointer-events: none;
+    font: 600 24px system-ui; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 25%);
+}
+#loading::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    border: 3px solid rgb(255 255 255 / 14%); border-top-color: #eee;
+    animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { #loading::before { animation: none; } }
+#loading[hidden] { display: none; }
+#status { flex: none; margin: 0; padding: 8px; white-space: pre-wrap; }
+
+/* Text input */
+.reflex-keyboard {
+    position: fixed;
+    inset: 0 0 auto;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 44rem;
+    max-height: none;
+    box-sizing: border-box;
+    border: 0;
+    padding: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    background: #f4f6fa;
+    color: #152437;
+    flex-direction: column;
+    gap: 12px;
+}
+.reflex-keyboard[open] { display: flex; }
+.reflex-keyboard:not(.multiline) { justify-content: center; }
+.reflex-keyboard input, .reflex-keyboard textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 0;
+    padding: 12px;
+    border: 1px solid #98abc4;
+    border-radius: 10px;
+    resize: none;
+    background: white;
+    color: #152437;
+    font: 18px/1.45 system-ui;
+}
+.reflex-keyboard textarea { flex: 1; }
+.reflex-keyboard .actions { display: flex; gap: 12px; }
+.reflex-keyboard button {
+    flex: 1;
+    margin: 0;
+    border: 1px solid #174fc0;
+    border-radius: 10px;
+    padding: 0 16px;
+    min-height: 44px;
+    font: 600 17px system-ui;
+    background: white;
+    color: #174fc0;
+}
+.reflex-keyboard button[data-action="done"] { background: #174fc0; color: white; }

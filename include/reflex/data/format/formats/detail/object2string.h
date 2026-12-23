@@ -20,6 +20,8 @@ CString Int32ToString(const KeyMap & keymap, const Object & objectof_int32);
 
 CString Int64ToString(const KeyMap & keymap, const Object & objectof_int32);
 
+CString UInt8ToString(const KeyMap & keymap, const Object & value);
+
 CString UInt32ToString(const KeyMap & keymap, const Object & value);
 
 CString UInt64ToString(const KeyMap & keymap, const Object & value);

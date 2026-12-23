@@ -78,6 +78,8 @@ private:
 	bool m_edited;
 
 	Reference <Object> m_session_listener;
+
+	Reference <Object> m_prefs_listener;
 	
 };
 

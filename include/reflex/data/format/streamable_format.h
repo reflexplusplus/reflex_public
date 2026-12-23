@@ -53,8 +53,8 @@ protected:
 
 
 
-	virtual bool OnDecode(PropertySet & out, const Archive::View & in, const PropertySet & options) const override;
+	virtual bool OnDecode(const Archive::View & in, PropertySet & out, const PropertySet & options) const override;
 
-	virtual bool OnEncode(Archive & out, const PropertySet & in, const PropertySet & options) const override;
+	virtual bool OnEncode(const PropertySet & in, Archive & out, const PropertySet & options) const override;
 
 };

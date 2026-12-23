@@ -32,7 +32,7 @@ namespace Reflex::System
 	WString GetExternalResourceName(ArrayView <UInt8> token);
 
 
-	enum VirtualKeyboardInputType : Reflex::UInt8
+	enum VirtualKeyboardInputType : UInt8
 	{
 		kVirtualKeyboardInputNormal,
 		kVirtualKeyboardInputEmail,
@@ -43,7 +43,17 @@ namespace Reflex::System
 		kVirtualKeyboardInputMultiLine,
 	};
 
-	bool ShowVirtualKeyboard(VirtualKeyboardInputType type, const WString & textbuffer, Pair <UInt> selection, const Function <void(const WString &, Pair <UInt>)> & ondone);
+	enum VirtualKeyboardStage : UInt8
+	{
+		kVirtualKeyboardUpdate,
+		kVirtualKeyboardComplete,
+		kVirtualKeyboardCancel,
+	};
+
+	// Update and Complete carry the current text and selection. Cancel discards the draft.
+	using VirtualKeyboardCallback = Function<void(VirtualKeyboardStage, const WString &, Pair<UInt>)>;
+
+	bool ShowVirtualKeyboard(VirtualKeyboardInputType type, const WString & textbuffer, Pair <UInt> selection, const VirtualKeyboardCallback & callback, WString::View label = {});
 
 	void DismissVirtualKeyboard();
 

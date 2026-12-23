@@ -134,7 +134,7 @@ def package_runtime(runtime, destination):
     destination.mkdir(exist_ok=True)
     imports = (runtime / "worker-imports.js").read_text(encoding="utf-8")
     header, _, entry = (runtime / "thread-worker.js").read_text(encoding="utf-8").partition("\n")
-    expected = r'import \{ createImports, loadApplicationImports \} from "\./worker-imports\.js\?r[0-9]+(?:-dev)?";'
+    expected = r'import \{ createImports, loadApplicationImports \} from "\./worker-imports\.js\?[^"]+";'
     if not re.fullmatch(expected, header):
         raise RuntimeError("thread-worker.js must begin with its worker-imports.js import")
     dependency = re.compile(r"(?m)^\s*(?:import\b(?!\s*\()|export\s*[{*])")

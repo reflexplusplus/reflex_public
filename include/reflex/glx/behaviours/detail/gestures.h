@@ -57,6 +57,8 @@ public:
 
 protected:
 
+	AlreadyRetained <GLX::Object> GetPressTarget() const;
+
 	virtual bool OnTransactionTender(UInt8 pointer_flags, Float32 time_delta, Point position_delta) = 0;
 
 	virtual bool OnTransactionStage(TransactionStage stage, Float32 time, Point position_delta) = 0;

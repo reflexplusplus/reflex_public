@@ -147,7 +147,7 @@ inline bool Reflex::File::ReadLine(System::FileHandle & file_handle, WString & l
 
 	line.Clear();
 
-	Data::DecodeUTF8(line, Data::Pack(buffer));
+	Data::DecodeUTF8(Data::Pack(buffer), line);
 
 	return valid;
 }

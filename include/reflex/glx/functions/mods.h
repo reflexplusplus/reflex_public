@@ -6,7 +6,7 @@
 
 
 //
-//decl
+//Primary API
 
 namespace Reflex::GLX
 {
@@ -49,11 +49,11 @@ namespace Reflex::GLX
 	const Margin & GetPadding(const Object & object, Key32 id);
 
 
-	[[deprecated]] void UnsetMagnification(Object & object, Key32 id);
+	void UnsetScale(Object & object, Key32 id);
 
-	[[deprecated]] void SetMagnification(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render = Detail::ComputedStyle::kRenderAuto);
+	void SetScale(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render = Detail::ComputedStyle::kRenderAuto);
 
-	[[deprecated]] Float GetMagnification(const Object & object, Key32 id);
+	Float GetScale(const Object & object, Key32 id);
 
 }
 
@@ -62,6 +62,12 @@ namespace Reflex::GLX
 
 //
 //impl
+
+REFLEX_NS(Reflex::GLX)
+[[deprecated("Use UnsetScale")]] void UnsetMagnification(Object & object, Key32 id);
+[[deprecated("Use SetScale")]] void SetMagnification(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render = Detail::ComputedStyle::kRenderAuto);
+[[deprecated("Use GetScale")]] Float GetMagnification(const Object & object, Key32 id);
+REFLEX_END
 
 REFLEX_NS(Reflex::GLX::Detail)
 REFLEX_DECLARE_KEY32(clip);
@@ -162,17 +168,32 @@ REFLEX_INLINE const Reflex::GLX::Margin & Reflex::GLX::GetPadding(const Object &
 	return object.GetMod(Reflex::Detail::MergeHashes(id.value, Detail::kpadding))->GetPadding();
 }
 
-REFLEX_INLINE void Reflex::GLX::UnsetMagnification(Object & object, Key32 id)
+REFLEX_INLINE void Reflex::GLX::UnsetScale(Object & object, Key32 id)
 {
 	object.UnsetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmagnification));
 }
 
-REFLEX_INLINE void Reflex::GLX::SetMagnification(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render)
+REFLEX_INLINE void Reflex::GLX::SetScale(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render)
 {
 	object.SetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmagnification), Detail::ComputedStyle::Create(scale, 1.0f, render));
 }
 
-REFLEX_INLINE Reflex::Float Reflex::GLX::GetMagnification(const Object & object, Key32 id)
+REFLEX_INLINE Reflex::Float Reflex::GLX::GetScale(const Object & object, Key32 id)
 {
 	return object.GetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmagnification))->GetScale();
+}
+
+REFLEX_INLINE void Reflex::GLX::UnsetMagnification(Object & object, Key32 id)
+{
+	UnsetScale(object, id);
+}
+
+REFLEX_INLINE void Reflex::GLX::SetMagnification(Object & object, Key32 id, Float scale, Detail::ComputedStyle::Render render)
+{
+	SetScale(object, id, scale, render);
+}
+
+REFLEX_INLINE Reflex::Float Reflex::GLX::GetMagnification(const Object & object, Key32 id)
+{
+	return GetScale(object, id);
 }

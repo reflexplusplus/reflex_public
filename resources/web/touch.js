@@ -1,4 +1,4 @@
-export function attachTouchInput(canvas, worker, timeOrigin)
+export function attachTouchInput(canvas, worker, timeOrigin, keyboard)
 {
     const contacts = new Map();
     const removals = [];
@@ -19,7 +19,10 @@ export function attachTouchInput(canvas, worker, timeOrigin)
     const cancelTouches = () =>
     {
         const now = performance.now();
-        for (const contact of contacts.values()) send(3, contact, now);
+        for (const contact of contacts.values()) {
+            send(3, contact, now);
+            keyboard.endTouch(contact.pointerId, true);
+        }
         contacts.clear();
     };
     listen(canvas, "pointerdown", event =>
@@ -30,6 +33,7 @@ export function attachTouchInput(canvas, worker, timeOrigin)
         canvas.focus({ preventScroll: true });
         canvas.setPointerCapture(event.pointerId);
         contacts.set(event.pointerId, event);
+        if (event.isPrimary) keyboard.beginTouch(event.pointerId);
         send(0, event);
     });
     listen(canvas, "pointermove", event =>
@@ -44,6 +48,8 @@ export function attachTouchInput(canvas, worker, timeOrigin)
         if (!contacts.delete(event.pointerId)) return;
         if (!cancelled) send(1, event);
         send(cancelled ? 3 : 2, event);
+        // Opening the dialog blurs the canvas. Deliver the release first.
+        keyboard.endTouch(event.pointerId, cancelled);
     };
     listen(canvas, "pointerup", event => finish(event, false));
     listen(canvas, "pointercancel", event => finish(event, true));

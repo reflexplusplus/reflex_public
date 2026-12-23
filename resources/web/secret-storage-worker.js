@@ -89,35 +89,39 @@ async function executeSecretRequest(op, pointer) {
         const id = text(fields[0], fields[1]);
         const buffer = fields[2], size = fields[3];
         const additionalData = encoder.encode(id);
-        if (op === 1) {
-            if (size > maxSecretSize) return -3;
-            const iv = crypto.getRandomValues(new Uint8Array(12));
-            const plaintext = bytes(buffer, size).slice();
-            let ciphertext;
-            try {
-                ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, plaintext);
-            } finally { plaintext.fill(0); }
-            await secretTransaction(db, "entries", "readwrite", store => store.put({ iv, ciphertext }, id));
-            return 0;
+        switch (op) {
+            case 1: {
+                if (size > maxSecretSize) return -3;
+                const iv = crypto.getRandomValues(new Uint8Array(12));
+                const plaintext = bytes(buffer, size).slice();
+                let ciphertext;
+                try {
+                    ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData }, key, plaintext);
+                } finally { plaintext.fill(0); }
+                await secretTransaction(db, "entries", "readwrite", store => store.put({ iv, ciphertext }, id));
+                return 0;
+            }
+            case 2: {
+                const record = await secretTransaction(db, "entries", "readonly", store => store.get(id));
+                if (record === undefined) return -2;
+                if (!(record?.iv instanceof Uint8Array) || record.iv.length !== 12 || !(record.ciphertext instanceof ArrayBuffer)) return -1;
+                if (record.ciphertext.byteLength > Math.min(size, maxSecretSize) + secretTagSize) return -3;
+                const plaintext = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData }, key, record.ciphertext));
+                try {
+                    bytes(buffer, plaintext.length).set(plaintext);
+                    return plaintext.length;
+                } finally { plaintext.fill(0); }
+            }
+            case 3: {
+                const removed = await secretTransaction(db, "entries", "readwrite", store => {
+                    const request = store.getKey(id);
+                    request.addEventListener("success", () => { if (request.result !== undefined) store.delete(id); });
+                    return request;
+                });
+                return removed === undefined ? -2 : 0;
+            }
+            default: return -1;
         }
-        if (op === 2) {
-            const record = await secretTransaction(db, "entries", "readonly", store => store.get(id));
-            if (record === undefined) return -2;
-            if (!(record?.iv instanceof Uint8Array) || record.iv.length !== 12 || !(record.ciphertext instanceof ArrayBuffer)) return -1;
-            if (record.ciphertext.byteLength > Math.min(size, maxSecretSize) + secretTagSize) return -3;
-            const plaintext = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: record.iv, additionalData }, key, record.ciphertext));
-            try {
-                bytes(buffer, plaintext.length).set(plaintext);
-                return plaintext.length;
-            } finally { plaintext.fill(0); }
-        }
-        if (op !== 3) return -1;
-        const removed = await secretTransaction(db, "entries", "readwrite", store => {
-            const request = store.getKey(id);
-            request.addEventListener("success", () => { if (request.result !== undefined) store.delete(id); });
-            return request;
-        });
-        return removed === undefined ? -2 : 0;
     } catch (error) {
         if (error?.name === "SecurityError" || error?.name === "NotAllowedError") return -4;
         return -1;

@@ -242,14 +242,14 @@ Reflex::ArrayView <Reflex::Key32> ReflexCLI::GetKeys(const Data::PropertySet & n
 
 ReflexCLI::XmlWriter::XmlWriter()
 {
-	Data::EncodeUTF8(m_output, L"<?xml version=\"1.0\" encoding=\"utf-8\"?>");
+	Data::EncodeUTF8(L"<?xml version=\"1.0\" encoding=\"utf-8\"?>", m_output);
 	m_output.Push('\n');
 }
 
 ReflexCLI::XmlWriter::XmlWriter(CString::View name, CString::View public_id, CString::View system_id)
 	: XmlWriter()
 {
-	Data::EncodeUTF8(m_output, ToWString(Join("<!DOCTYPE ", name, " PUBLIC \"", public_id, "\" \"", system_id, "\">")));
+	Data::EncodeUTF8(ToWString(Join("<!DOCTYPE ", name, " PUBLIC \"", public_id, "\" \"", system_id, "\">")), m_output);
 	m_output.Push('\n');
 }
 
@@ -258,7 +258,7 @@ void ReflexCLI::XmlWriter::Element(CString::View name, CString::View text, bool 
 	if (allow_empty || text)
 	{
 		Indent();
-		Data::EncodeUTF8(m_output, ToWString(Join("<", name, ">", EscapeXml(text), "</", name, ">")));
+		Data::EncodeUTF8(ToWString(Join("<", name, ">", EscapeXml(text), "</", name, ">")), m_output);
 		m_output.Push('\n');
 	}
 }
@@ -271,7 +271,7 @@ void ReflexCLI::XmlWriter::WriteBoolElement(CString::View name, bool value, Opti
 void ReflexCLI::XmlWriter::EmptyElement(CString::View name, ArrayView<XmlAttribute> attributes)
 {
 	Indent();
-	Data::EncodeUTF8(m_output, ToWString(Join("<", name, Attributes(attributes), " />")));
+	Data::EncodeUTF8(ToWString(Join("<", name, Attributes(attributes), " />")), m_output);
 	m_output.Push('\n');
 }
 
@@ -296,7 +296,7 @@ ReflexCLI::XmlScope::XmlScope(XmlWriter & writer, CString::View name, ArrayView<
 	m_name(name)
 {
 	m_writer.Indent();
-	Data::EncodeUTF8(m_writer.m_output, ToWString(Join("<", m_name, m_writer.Attributes(attributes), ">")));
+	Data::EncodeUTF8(ToWString(Join("<", m_name, m_writer.Attributes(attributes), ">")), m_writer.m_output);
 	m_writer.m_output.Push('\n');
 	++m_writer.m_indent;
 }
@@ -306,7 +306,7 @@ ReflexCLI::XmlScope::~XmlScope()
 	REFLEX_ASSERT(m_writer.m_indent);
 	--m_writer.m_indent;
 	m_writer.Indent();
-	Data::EncodeUTF8(m_writer.m_output, ToWString(Join("</", m_name, ">")));
+	Data::EncodeUTF8(ToWString(Join("</", m_name, ">")), m_writer.m_output);
 	m_writer.m_output.Push('\n');
 }
 

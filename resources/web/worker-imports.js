@@ -42,6 +42,7 @@ export function createImports(memory, ioPort, systemID, onAssertion, timeOrigin)
             sendMidi: packed => self.postMessage({ type: "midi-output", packed: packed >>> 0 }),
             resumeAudio: () => self.postMessage({ type: "audio-resume" }),
             performanceTime: () => (timeOffset + performance.now()) / 1000,
+            utcOffset: timestamp => -60 * new Date(timestamp * 1000).getTimezoneOffset(),
         },
     };
 }

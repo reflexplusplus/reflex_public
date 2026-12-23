@@ -156,7 +156,7 @@ void DecodeProjectDocument(Project & project, Array<Reference<Project>> & projec
 	AcquireIncludes(GetCStrings(source, kProjectInclude));
 	AcquireIncludes(GetCStrings(source, kImport));
 
-	g_project_format->Decode(project, File::Open(filename), options);
+	g_project_format->Decode(File::Open(filename), project, options);
 	if (auto error = Data::GetError(project)) ThrowError(ToCString(error.value.a + 1), error.value.c);
 }
 

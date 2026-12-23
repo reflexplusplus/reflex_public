@@ -1,7 +1,7 @@
 export function createThreadManager(module, memory, connectIO, onError, handleService, systemID, timeOrigin, importsUrl) {
     let nextId = 2;
     const workers = new Set();
-    const workerURL = new URL("./thread-worker.js?r7-dev", import.meta.url);
+    const workerURL = new URL("./thread-worker.js?r8-dev", import.meta.url);
     let stopped = false;
 
     function spawn(data, reply) {
@@ -26,17 +26,22 @@ export function createThreadManager(module, memory, connectIO, onError, handleSe
             worker.onmessage = event => {
                 if (!workers.has(worker)) return;
                 if (handle(event) || handleService(event)) return;
-                if (event.data.type === "thread-ready") {
-                    try {
-                        worker.postMessage({ type: "run", id, argument: data.argument });
-                        reply(id);
-                    } catch (error) { fail(error); }
-                } else if (event.data.type === "thread-done") {
-                    dispose();
-                } else if (event.data.type === "error") {
-                    const error = new Error(event.data.message);
-                    error.stack = event.data.message;
-                    fail(error);
+                switch (event.data.type) {
+                    case "thread-ready":
+                        try {
+                            worker.postMessage({ type: "run", id, argument: data.argument });
+                            reply(id);
+                        } catch (error) { fail(error); }
+                        break;
+                    case "thread-done":
+                        dispose();
+                        break;
+                    case "error": {
+                        const error = new Error(event.data.message);
+                        error.stack = event.data.message;
+                        fail(error);
+                        break;
+                    }
                 }
             };
             worker.onerror = event => fail(new Error(event.message || "Reflex pthread worker failed"));

@@ -101,10 +101,12 @@ export function createMIDIManager(worker, onError = console.warn) {
     };
     return {
         handle: ({ data }) => {
-            if (data.type === "midi-request") { void requestAccess(); return true; }
-            if (data.type === "midi-enable") { void enable(data); return true; }
-            if (data.type === "midi-output") { send(data.packed); return true; }
-            return false;
+            switch (data.type) {
+                case "midi-output": send(data.packed); return true;
+                case "midi-enable": void enable(data); return true;
+                case "midi-request": void requestAccess(); return true;
+                default: return false;
+            }
         },
         stop: () => {
             stopped = true;

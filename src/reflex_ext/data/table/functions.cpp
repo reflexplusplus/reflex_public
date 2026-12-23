@@ -338,7 +338,7 @@ const Reflex::UInt64 * Reflex::Data::Detail::kNullValues[Table::kNumColumnType] 
 	&kNullValue64,
 };
 
-void Reflex::Data::Detail::ImportRow(ArrayView <PropertyConverter> converters, Data::KeyMap * keymap, const Table::RowCursor & row, ArrayView <Table::ColumnInfo> columns, const Data::PropertySet & fields)
+void Reflex::Data::Detail::ImportRow(ArrayView <PropertyConverter> converters, Data::KeyMap * keymap, const Data::PropertySet & fields, const Table::RowCursor & row, ArrayView <Table::ColumnInfo> columns)
 {
 	for (auto & i : fields.Iterate())
 	{

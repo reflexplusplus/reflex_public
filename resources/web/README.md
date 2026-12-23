@@ -5,7 +5,7 @@ The browser port uses Clang/wasm-ld and explicit JavaScript imports. Compiled WA
 ## Generated projects
 
 Web targets use `launch_folder` to overlay custom launcher files onto the stock
-`index.html`, `viewport.js` and `.htaccess`. The launcher imports the optional
+`index.html`, `styles.css`, `viewport.js` and `.htaccess`. The launcher imports the optional
 viewport helper from `./viewport.js?[BUILD_TIMESTAMP]`.
 The generator replaces `[CONFIGURATION]` in launcher files with the configuration
 name. To show a custom header only in Debug, add `header[hidden] { display: none; }`
@@ -188,8 +188,8 @@ that module directly from its versioned URL and use normal browser caching.
 
 ### Browser secret storage
 
-Set `secretStorage: true` in the launcher's `startReflex()` options to enable
-`System::SecretStorage` on Web. The first `Create()` starts a dedicated worker,
+`System::SecretStorage`
+The first `Create()` starts a dedicated worker,
 separate from file and HTTP I/O. The last store to be released shuts it down.
 In a secure browser context it uses IndexedDB and Web Crypto to store encrypted
 records and a non-exportable AES-256-GCM key. Choose a distinct store name for
@@ -199,10 +199,24 @@ and the key.
 
 ## Current limits
 
-The Project UI renders and accepts mouse, wheel, touch and basic keyboard input. Multiple logical windows share one canvas and WebGL context; the stock launcher provides a selector for the visible/input window, preserving each client's state and requested dimensions. Only the selected window renders; no cross-context resource sharing is needed. System mouse cursors map to CSS cursor keywords on the page canvas, with each window's cursor restored on selection. Stereo output advertises one synthetic `Web Audio` device; Fit, density updates, drag pointer capture and virtual cursor recentering are implemented. Audio input, IME, clipboard, external pickers, real fullscreen, capture-loss handling and drag/drop remain unfinished. Simultaneous multi-window display and non-RGBA8 images are unsupported; WebGL context-loss recovery is not implemented.
+On browsers reporting `(pointer: coarse)` at startup, GLX text editing clones the dialog in the launcher's `<template id="reflex-keyboard">`. Include an input, a textarea and buttons with `data-action="cancel"` and `data-action="done"`. The runtime removes the unused field and adds the `multiline` class for textareas. Missing elements cancel the edit and log a console error. Customise the markup in `index.html` and the appearance in `styles.css`.
+
+When the worker requests the keyboard during a touch, the page opens the dialog in the pointer release handler. A later request opens it asynchronously. If the browser suppresses the software keyboard, tap the field.
+
+Desktop canvas editors support plain-text Ctrl+C and Ctrl+V (Cmd+C and Cmd+V on macOS). Copy uses the same `navigator.clipboard.writeText()` path as other GLX clipboard writes. It requires a secure context and the browser may reject the write if user activation expires. Paste uses the browser paste event. The application worker can read the pasted text only during that key dispatch. Cut is disabled on the canvas. The HTML editor uses native browser clipboard handling.
+
+The Project UI renders and accepts mouse, wheel, touch and basic keyboard input. Multiple logical windows share one canvas and WebGL context; the stock launcher provides a selector for the visible/input window, preserving each client's state and requested dimensions. Only the selected window renders; no cross-context resource sharing is needed. System mouse cursors map to CSS cursor keywords on the page canvas, with each window's cursor restored on selection. Stereo output advertises one synthetic `Web Audio` device; Fit, density updates, drag pointer capture and virtual cursor recentering are implemented. Audio input, IME, general clipboard access, external pickers, real fullscreen, capture-loss handling and drag/drop remain unfinished. Simultaneous multi-window display and non-RGBA8 images are unsupported; WebGL context-loss recovery is not implemented.
 
 
-The application lives for the page's lifetime; there is no public stop/restart API or graceful native shutdown requirement. The browser owns teardown when the document is discarded. Internal startup-failure cleanup still terminates acquired workers. Abnormal pthread-worker exits can strand joins, and post-start application errors do not perform full process cleanup; these remain outstanding failure-handling fixes. Canvas transfer is one-shot; replace the DOM canvas before retrying startup. Persist during ordinary operation instead of relying on page unload or C++ destructors.
+After startup, `beforeunload` requests normal application teardown on the
+application worker. A non-persisted `pagehide` is the fallback. The runtime
+requests teardown only once and keeps I/O available until it returns.
+If navigation is cancelled or a cached page returns after `beforeunload`,
+the app may already have stopped and require a reload.
+Browsers can discard a page before the request runs or saves
+finish, so save critical changes during use.
+
+There is no public stop/restart API. Internal startup-failure cleanup still terminates acquired workers. Abnormal pthread-worker exits can strand joins, and post-start application errors do not perform full process cleanup; these remain outstanding failure-handling fixes. Canvas transfer is one-shot; replace the DOM canvas before retrying startup.
 
 ### Stereo output
 

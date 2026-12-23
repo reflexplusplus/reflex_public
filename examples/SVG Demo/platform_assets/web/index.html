@@ -4,32 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>[TITLE]</title>
-<style>
-html, body { margin: 0; overflow: hidden; background: #282828; color: #ddd; font: 14px system-ui; }
-body { box-sizing: border-box; height: 100dvh; display: flex; flex-direction: column; }
-#stage { position: relative; flex: 1; min-height: 0; min-width: 0; overflow: hidden; --viewport-padding: 32px; --scrollbar-size: 32px; --scrollbar-thumb: 10px; }
-@media (pointer: coarse) {
-    #stage { --viewport-padding: 0px; --scrollbar-size: 40px; --scrollbar-thumb: 12px; }
-}
-canvas { display: block; touch-action: none; }
-@media (pointer: fine) {
-    .reflex-surface { box-shadow: 0 12px 24px rgba(0, 0, 0, 0.40); }
-}
-#loading {
-    position: fixed; inset: 0; margin: auto; width: 104px; height: 104px;
-    display: grid; place-items: center; pointer-events: none;
-    font: 600 24px system-ui; font-variant-numeric: tabular-nums; color: rgb(255 255 255 / 25%);
-}
-#loading::before {
-    content: ""; position: absolute; inset: 0; border-radius: 50%;
-    border: 3px solid rgb(255 255 255 / 14%); border-top-color: #eee;
-    animation: spin 0.9s linear infinite;
-}
-@keyframes spin { to { transform: rotate(1turn); } }
-@media (prefers-reduced-motion: reduce) { #loading::before { animation: none; } }
-#loading[hidden] { display: none; }
-#status { flex: none; margin: 0; padding: 8px; white-space: pre-wrap; }
-</style>
+<link rel="stylesheet" href="./styles.css?[BUILD_TIMESTAMP]">
 </head>
 <body>
 <select id="windows" aria-label="Window" hidden></select>
@@ -38,6 +13,16 @@ canvas { display: block; touch-action: none; }
     <div id="loading" role="status" aria-label="Download progress">0%</div>
     <canvas id="screen"></canvas>
 </main>
+<template id="reflex-keyboard">
+    <dialog class="reflex-keyboard" aria-label="Edit text">
+        <input aria-label="Text">
+        <textarea aria-label="Text"></textarea>
+        <div class="actions">
+            <button type="button" data-action="cancel">Cancel</button>
+            <button type="button" data-action="done">Done</button>
+        </div>
+    </dialog>
+</template>
 <script type="module">
 import { startReflex } from "./runtime/runtime.js?[BUILD_TIMESTAMP]";
 import { attachViewport, measureViewport } from "./viewport.js?[BUILD_TIMESTAMP]";

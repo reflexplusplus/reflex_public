@@ -55,8 +55,4 @@ void Reflex::Bootstrap::PersistentState::StoreState()
 
 		Data::SetBinary(propertyset, chunkid, stream);
 	}
-	else if constexpr (REFLEX_DEBUG)
-	{
-		File::output.Warn("Bootstrap::PersistentState not stored as chunkversion is 0");
-	}
 }

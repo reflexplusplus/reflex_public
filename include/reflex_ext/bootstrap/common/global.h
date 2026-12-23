@@ -46,7 +46,7 @@ public:
 	virtual bool IdeEnabled() const = 0;
 
 	
-	virtual void CommitPreferences() = 0;
+	virtual void CommitPreferences() = 0;			//also snapshots live standalone sessions
 
 
 

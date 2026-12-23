@@ -524,11 +524,27 @@ Reflex::Unretained <Reflex::GLX::WindowClient> Reflex::Bootstrap::Detail::Create
 
 void Reflex::Bootstrap::Detail::PublishAppView(System::App::Configuration & config, const Function <Unretained<GLX::Object>(Object & instance_delegate)> & ctr)
 {
+	static constexpr auto GetGraphicsConfig = [](bool mobile_emulation) -> ConstRetained<Data::PropertySet>
+	{
+		auto config = Data::GetPropertySet(global->prefs, kViewGraphicsConfig);
+
+		if (System::kEnvironmentType == System::kEnvironmentTypeWebApp && mobile_emulation)
+		{
+			auto copy = Make<Data::PropertySet>(*config);
+			Data::SetBool(copy, GLX::kemulate_mobile, true);
+			return copy;
+		}
+		else
+		{
+			return config;
+		}
+	};
+
 	config.view_ctr = [ctr](System::App & system, UInt8 & window_flags) -> Unretained<System::Window::Client>
 	{
-		auto config = Data::GetPropertySet(global->prefs, kViewGraphicsConfig);	//restore graphics settings
+		bool mobile_emulation = Data::GetBool(Data::GetPropertySet(*global, "cmdline"), "mobile");
 
-		auto glx = GLX::Start(global->resourcepool, *config);	//start GLX, the window will retain the object, so we dont need to store
+		auto glx = GLX::Start(global->resourcepool, GetGraphicsConfig(mobile_emulation));	//start GLX, the window will retain the object, so we dont need to store
 
 		auto app = system.GetClient();
 

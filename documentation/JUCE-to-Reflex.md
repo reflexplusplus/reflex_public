@@ -224,6 +224,7 @@ Before building the first component, review these SDK guides.
 
 - `reflex doc info Reflex::GLX/Layout --root cpp` — Read about auto-fit, inline positioning and flex to decide which children determine the panel's size.
 - `reflex doc info Reflex::GLX/Styling --root cpp` — Read **Common Properties** for spacing and how `size` and `max` interact.
+- `reflex doc info Border --root glx` — When porting `paint()`, use the **GLX Layers** codebase (`glx`) to check which properties a layer accepts and their types. Replace `Border` with the layer you're using.
 - `reflex doc info "Reflex::GLX/State and Updates" --root cpp` — Read **Updating a branch** and **Application state and Bootstrap** to decide which controls should refresh together and which live values to sample directly.
 
 **Check the spacing order.** By default, `margin`, `padding` and layer `indent` use Reflex order. Two values mean horizontal, vertical (`8,2` gives 8 on each side and 2 above and below). Four mean left, top, right, bottom. For example, `Border(indent: 0,8,0,0)` moves only the top edge down to leave room for a caption. CSS order applies only with `#option margin_syntax css`.

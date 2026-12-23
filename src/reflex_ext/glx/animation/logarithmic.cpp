@@ -132,18 +132,8 @@ Reflex::Unretained <Reflex::GLX::Animation> Reflex::GLX::CreateMaxBoundsAnimatio
 	}
 }
 
-Reflex::Unretained <Reflex::GLX::Animation> Reflex::GLX::Detail::CreateZoomAnimation(Key32 id, Float from, Float to)
+Reflex::Unretained <Reflex::GLX::Animation> Reflex::GLX::CreateScaleAnimation(Key32 id, Float from, Float to)
 {
-	static constexpr auto UnsetMagnification = [](Object & object, Key32 id)
-	{
-		object.UnsetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmagnification));
-	};
-
-	static constexpr auto SetMagnification = [](Object & object, Key32 id, Float scale)
-	{
-		object.SetMod(Reflex::Detail::MergeHashes(id.value, Detail::kmagnification), Detail::ComputedStyle::Create(scale, 1.0f, Detail::ComputedStyle::kRenderAuto));
-	};
-
 	struct LogarithmicZoom : public AbstractLogarithmicTransition
 	{
 		REFLEX_INLINE LogarithmicZoom(Key32 id, Float from, Float to)
@@ -154,17 +144,17 @@ Reflex::Unretained <Reflex::GLX::Animation> Reflex::GLX::Detail::CreateZoomAnima
 
 		virtual void OnProcess(GLX::Object & object, Float value) override
 		{
-			SetMagnification(object, m_id, value);
+			SetScale(object, m_id, value);
 
 			if (value == m_to)
 			{
 				if (m_to == 1.0f)
 				{
-					UnsetMagnification(object, m_id);
+					UnsetScale(object, m_id);
 				}
 				else
 				{
-					SetMagnification(object, m_id, m_to);
+					SetScale(object, m_id, m_to);
 				}
 			}
 		}

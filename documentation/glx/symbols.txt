@@ -1440,6 +1440,18 @@
 					Name: "axis";
 				},
 
+				{
+					@UInt64 TypeID: 8976997392607876357;
+
+					Name: "invert";
+				},
+
+				{
+					@UInt64 TypeID: 8976997392607876357;
+
+					Name: "flex";
+				},
+
 			];
 
 		},

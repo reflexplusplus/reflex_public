@@ -53,16 +53,16 @@ inline void Reflex::Data::Format::Reset(PropertySet & out) const
 	OnReset(out);
 }
 
-inline bool Reflex::Data::Format::Encode(Archive & out, const PropertySet & in, const PropertySet & options) const
+inline bool Reflex::Data::Format::Encode(const PropertySet & in, Archive & out, const PropertySet & options) const
 {
 	REFLEX_ASSERT(CheckTypes(in));
 
-	return OnEncode(out, in, options);
+	return OnEncode(in, out, options);
 }
 
-inline bool Reflex::Data::Format::Decode(PropertySet & out, const Archive::View & in, const PropertySet & options) const
+inline bool Reflex::Data::Format::Decode(const Archive::View & in, PropertySet & out, const PropertySet & options) const
 {
-	return OnDecode(out, in, options);
+	return OnDecode(in, out, options);
 }
 
 inline Reflex::Data::SerializableFormat::DeserializeError Reflex::Data::SerializableFormat::Deserialize(Archive::View & stream, PropertySet & data, const PropertySet & options) const
@@ -88,7 +88,7 @@ inline Reflex::Data::Archive Reflex::Data::EncodePropertySet(const Format & form
 {
 	Archive archive;
 
-	format.Encode(archive, data, options);
+	format.Encode(data, archive, options);
 
 	return archive;
 }
@@ -97,7 +97,7 @@ inline Reflex::Data::PropertySet Reflex::Data::DecodePropertySet(const Format & 
 {
 	PropertySet out;
 
-	format.Decode(out, in, options);
+	format.Decode(in, out, options);
 
 	return out;
 }

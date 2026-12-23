@@ -1,5 +1,5 @@
-import { createImports, loadApplicationImports } from "./worker-imports.js?r7-dev";
-import { createGLImports } from "./gl.js?r7-dev";
+import { createImports, loadApplicationImports } from "./worker-imports.js?r8-dev";
+import { createGLImports } from "./gl.js?r8-dev";
 
 let instance;
 let started = false;
@@ -27,78 +27,119 @@ function reportFailure(error) {
     self.postMessage({ type: "error", message });
 }
 
-self.onmessage = async ({ data }) => {
+self.onmessage = ({ data }) => {
+    if (stopped) return;
     try {
-        if (data.type === "select-window") {
-            // Apply the latest selection alongside its redraw, not between frames.
-            pendingWindow = data.id;
-            pendingChanges = true;
-            return;
-        }
-        if (data.type === "midi-input") {
-            requireFunction(instance.exports, "reflexMidiInput")(data.token, data.packed);
-            return;
-        }
-        if (data.type === "midi-ports") {
-            const encoder = new TextEncoder();
-            const names = data.ports.map(port => encoder.encode(port.name));
-            const tableSize = names.length * 16;
-            const size = tableSize + names.reduce((sum, name) => sum + name.length, 0);
-            const pointer = size ? requireFunction(instance.exports, "malloc")(size) : 0;
-            if (size && !pointer) throw new Error("MIDI port allocation failed");
-            try {
-                const table = new Uint32Array(self.reflexMemory.buffer, pointer, names.length * 4);
-                const bytes = new Uint8Array(self.reflexMemory.buffer);
-                let offset = pointer + tableSize;
-                data.ports.forEach((port, i) => {
-                    table.set([port.token, (port.output ? 1 : 0) | (port.enabled ? 2 : 0), offset, names[i].length], i * 4);
-                    bytes.set(names[i], offset);
-                    offset += names[i].length;
-                });
-                requireFunction(instance.exports, "reflexMidiPorts")(pointer, names.length);
-            } finally { if (pointer) instance.exports.free(pointer); }
-            return;
-        }
-        if (data.type === "audio-configure") {
-            const pointer = requireFunction(instance.exports, "reflexConfigureAudio")(data.sampleRate);
-            self.postMessage({ type: "audio-configured", pointer });
-            return;
-        }
-        if (data.type === "window-size") {
-            // Resize bursts must not queue expensive redraws for obsolete sizes.
-            pendingWindowSize = data;
-            pendingChanges = true;
-            return;
-        }
-        if (data.type === "screen-size") {
-            screenSize = data.screenSize;
-            const { width, height, density } = screenSize;
-            requireFunction(instance.exports, "reflexSetScreenSize")(width, height);
-            if (density !== notifiedScreenSize.density) {
-                // Density changes already notify GLX with the new screen dimensions.
-                requireFunction(instance.exports, "reflexSetPixelDensity")(density);
-                notifiedScreenSize = screenSize;
-                displayChangeAt = 0;
-            } else {
-                const changed = width !== notifiedScreenSize.width || height !== notifiedScreenSize.height;
-                displayChangeAt = changed ? performance.now() + 250 : 0;
+        switch (data.type) {
+            case "input":
+                if (instance && typeof instance.exports.reflexInputEvent === "function")
+                    instance.exports.reflexInputEvent(data.kind, data.a, data.b, data.modifiers, data.repeat ? 1 : 0);
+                return;
+            case "touch":
+                requireFunction(instance.exports, "reflexTouchEvent")(data.kind, data.id, data.timestamp, data.x, data.y, data.modifiers);
+                return;
+            case "paste":
+            case "finish-keyboard": {
+                const { request, commit, text, start, count } = data;
+                const { malloc, free, reflexFinishKeyboard } = instance.exports;
+                const pointer = text.length ? malloc(text.length * 4) : 0;
+                try {
+                    if (text.length) new Uint32Array(self.reflexMemory.buffer, pointer, text.length).set(text);
+                    if (data.type === "paste") instance.exports.reflexPaste(pointer, text.length);
+                    else reflexFinishKeyboard(request, commit, pointer, text.length, start, count);
+                } finally { if (pointer) free(pointer); }
+                return;
             }
-            return;
+            case "midi-input":
+                requireFunction(instance.exports, "reflexMidiInput")(data.token, data.packed);
+                return;
+            case "window-size":
+                // Resize bursts must not queue expensive redraws for obsolete sizes.
+                pendingWindowSize = data;
+                pendingChanges = true;
+                return;
+            case "screen-size": {
+                screenSize = data.screenSize;
+                const { width, height, density } = screenSize;
+                requireFunction(instance.exports, "reflexSetScreenSize")(width, height);
+                if (density !== notifiedScreenSize.density) {
+                    // Density changes already notify GLX with the new screen dimensions.
+                    requireFunction(instance.exports, "reflexSetPixelDensity")(density);
+                    notifiedScreenSize = screenSize;
+                    displayChangeAt = 0;
+                } else {
+                    const changed = width !== notifiedScreenSize.width || height !== notifiedScreenSize.height;
+                    displayChangeAt = changed ? performance.now() + 250 : 0;
+                }
+                return;
+            }
+            case "select-window":
+                // Apply the latest selection alongside its redraw, not between frames.
+                pendingWindow = data.id;
+                pendingChanges = true;
+                return;
+            case "midi-ports": {
+                const encoder = new TextEncoder();
+                const names = data.ports.map(port => encoder.encode(port.name));
+                const tableSize = names.length * 16;
+                const size = tableSize + names.reduce((sum, name) => sum + name.length, 0);
+                const pointer = size ? requireFunction(instance.exports, "malloc")(size) : 0;
+                if (size && !pointer) throw new Error("MIDI port allocation failed");
+                try {
+                    const table = new Uint32Array(self.reflexMemory.buffer, pointer, names.length * 4);
+                    const bytes = new Uint8Array(self.reflexMemory.buffer);
+                    let offset = pointer + tableSize;
+                    data.ports.forEach((port, i) => {
+                        table.set([port.token, (port.output ? 1 : 0) | (port.enabled ? 2 : 0), offset, names[i].length], i * 4);
+                        bytes.set(names[i], offset);
+                        offset += names[i].length;
+                    });
+                    requireFunction(instance.exports, "reflexMidiPorts")(pointer, names.length);
+                } finally { if (pointer) instance.exports.free(pointer); }
+                return;
+            }
+            case "audio-configure": {
+                const pointer = requireFunction(instance.exports, "reflexConfigureAudio")(data.sampleRate);
+                self.postMessage({ type: "audio-configured", pointer });
+                return;
+            }
+            case "stop":
+                // The page may never get another animation frame.
+                stopped = true;
+                requireFunction(instance.exports, "reflexStopApplication")();
+                self.postMessage({ type: "stopped" });
+                return;
+            case "start":
+                void startApplication(data);
+                return;
         }
-        if (data.type === "input") {
-            if (instance && typeof instance.exports.reflexInputEvent === "function")
-                instance.exports.reflexInputEvent(data.kind, data.a, data.b, data.modifiers, data.repeat ? 1 : 0);
-            return;
-        }
-        if (data.type === "touch")
-        {
-            requireFunction(instance.exports, "reflexTouchEvent")(data.kind, data.id, data.timestamp, data.x, data.y, data.modifiers);
-            return;
-        }
-        if (data.type !== "start") return;
+    } catch (error) {
+        stopped = true;
+        reportFailure(error);
+    }
+};
+
+async function startApplication(data) {
+    try {
         if (started) throw new Error("Reflex application worker was already started");
         started = true;
         const imports = createImports(data.memory, data.ioPort, data.systemID, text => { assertionMessage = text; }, data.timeOrigin);
+        imports.reflex_host.setClipboard = (pointer, length) => {
+            if (!length) return;
+            const bytes = new Uint8Array(data.memory.buffer, pointer, length).slice();
+            self.postMessage({ type: "set-clipboard", text: new TextDecoder().decode(bytes) });
+        };
+        imports.reflex_host.showKeyboard = (request, inputType, pointer, length, start, count, labelPointer, labelLength) => {
+            if (!data.coarsePointer) return false;
+            const text = new Uint32Array(data.memory.buffer, pointer, length).slice();
+            const label = labelLength ? Array.from(new Uint32Array(data.memory.buffer, labelPointer, labelLength),
+                code => String.fromCodePoint(code)).join("") : "";
+            self.postMessage({ type: "show-keyboard", request, inputType, text, start, count, label }, [text.buffer]);
+            return true;
+        };
+        imports.reflex_host.dismissKeyboard = request => {
+            self.postMessage({ type: "dismiss-keyboard", request });
+        };
         imports.reflex_gl = createGLImports(data.memory, data.canvas, () => instance.exports);
         imports.reflex_host.setTitle = (p, n) => {
             const text = new TextDecoder().decode(new Uint8Array(data.memory.buffer, p, n).slice());
@@ -165,6 +206,7 @@ self.onmessage = async ({ data }) => {
         }
         if (typeof requestAnimationFrame !== "function") throw new Error("Worker animation frames are unavailable");
         const frame = () => {
+            if (stopped) return;
             try {
                 inFrame = true;
                 if (pendingChanges) {
@@ -207,4 +249,4 @@ self.onmessage = async ({ data }) => {
         stopped = true;
         reportFailure(error);
     }
-};
+}

@@ -1,5 +1,47 @@
 # Breaking Changes
 
+## v0.12.1
+
+### Web launcher styles and mobile text input
+
+The stock Web launcher now loads `styles.css`. Regenerate Web projects with the updated CLI before rebuilding and deploy `styles.css` alongside `index.html`.
+
+Custom launchers that use mobile text input need the `<template id="reflex-keyboard">` block from the [app launcher](templates/cpp_app/platform_assets/web/index.html). Copy it into the body of your launcher and link `./styles.css?[BUILD_TIMESTAMP]` in the head. If you already supply a stylesheet, merge the text input rules from [styles.css](templates/cpp_app/platform_assets/web/styles.css). A missing or incomplete template cancels the edit and logs an error.
+
+Remove `secretStorage: true` from `startReflex()` options. Web secret storage now starts on first use.
+
+### Source-first data conversions
+
+Swap the first two arguments of these C++ calls. The source now comes first, followed by the destination and any options.
+
+```cpp
+Data::EncodeUTF8(text, bytes);
+Data::DecodeUTF8(bytes, text);
+Data::EncodeUCS2(text, bytes);
+Data::DecodeUCS2(bytes, text);
+Data::Detail::BytesToHex(bytes, hex);
+Data::Detail::HexToBytes(hex, bytes);
+format.Encode(properties, bytes, options);
+format.Decode(bytes, properties, options);
+Data::ImportRow(fields, row);
+```
+
+If you call `Data::Detail::ImportRow` directly, move `fields` from the last argument to the third, giving `ImportRow(converters, keymap, fields, row, columns)`.
+
+Update function pointer types and custom `Data::Format` overrides of `OnEncode` and `OnDecode` to match. Rebuild C++ clients against the updated libraries.
+
+Return-by-value overloads are unchanged. Serialization still takes the archive first.
+
+### GLX scale animations
+
+Replace calls to the removed `GLX::Detail::CreateZoomAnimation()` with `GLX::CreateScaleAnimation()`. For scale modifiers, use `GLX::SetScale()`, `GLX::GetScale()` and `GLX::UnsetScale()`. The `*Magnification()` functions remain available as deprecated aliases.
+
+### Virtual keyboard callbacks
+
+`System::ShowVirtualKeyboard` now passes a `System::VirtualKeyboardStage` as the first callback argument. Apply the text and selection on `kVirtualKeyboardUpdate` and `kVirtualKeyboardComplete`. Only Complete submits the edit. Ignore the text and selection on `kVirtualKeyboardCancel`.
+
+Move any Web `SetVirtualKeyboardCompletion` handling into the Complete and Cancel branches. On Android, update the Kotlin runtime and native library together because the JNI callback changed.
+
 ## v0.12.0
 
 ### Web project generation and custom launchers

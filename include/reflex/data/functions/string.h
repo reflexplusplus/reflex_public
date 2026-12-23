@@ -12,22 +12,22 @@
 namespace Reflex::Data
 {
 
-	void EncodeUTF8(Archive & output, const WString::View & text);
+	void EncodeUTF8(const WString::View & text, Archive & output);
 
 	Data::Archive EncodeUTF8(const WString::View & text);
 
 
-	void DecodeUTF8(WString & output, const Archive::View & utf8);
+	void DecodeUTF8(const Archive::View & utf8, WString & output);
 
 	WString DecodeUTF8(const Archive::View & utf8);
 
 
-	void EncodeUCS2(Archive & output, const WString::View & text);
+	void EncodeUCS2(const WString::View & text, Archive & output);
 
 	Data::Archive EncodeUCS2(const WString::View & text);
 
 
-	void DecodeUCS2(WString & output, const Archive::View & ucs16);
+	void DecodeUCS2(const Archive::View & ucs16, WString & output);
 
 	WString DecodeUCS2(const Archive::View & ucs16);
 
@@ -53,7 +53,7 @@ inline Reflex::Data::Archive Reflex::Data::EncodeUTF8(const WString::View & text
 {
 	Archive a;
 
-	EncodeUTF8(a, text);
+	EncodeUTF8(text, a);
 
 	return a;
 }
@@ -62,7 +62,7 @@ inline Reflex::WString Reflex::Data::DecodeUTF8(const Archive::View & utf8)
 {
 	WString rtn;
 
-	DecodeUTF8(rtn, utf8);
+	DecodeUTF8(utf8, rtn);
 
 	return rtn;
 }
@@ -71,7 +71,7 @@ inline Reflex::Data::Archive Reflex::Data::EncodeUCS2(const WString::View & text
 {
 	Archive a;
 
-	EncodeUCS2(a, text);
+	EncodeUCS2(text, a);
 
 	return a;
 }
@@ -80,7 +80,7 @@ inline Reflex::WString Reflex::Data::DecodeUCS2(const Archive::View & ucs16)
 {
 	WString rtn;
 
-	DecodeUCS2(rtn, ucs16);
+	DecodeUCS2(ucs16, rtn);
 
 	return rtn;
 }
@@ -93,7 +93,7 @@ inline bool Reflex::Data::ReadLine(Archive::View & itr, WString & out)
 
 	out.Clear();
 
-	DecodeUTF8(out, Reinterpret<Archive::View>(utf8_view));
+	DecodeUTF8(Reinterpret<Archive::View>(utf8_view), out);
 
 	return valid;
 }

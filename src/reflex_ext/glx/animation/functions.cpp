@@ -28,7 +28,7 @@ void Reflex::GLX::Run(Object & object, Key32 id, Float32 time, WillRetain <Anima
 
 void Reflex::GLX::Run(Object & object, Key32 id, Float32 time, InterpolatedAnimation::Easing easing, WillRetain <InterpolatedAnimation> animation)
 {
-	object.SetProperty(id, animation);
+	object.SetProperty(MakeAddress<Animation>(id), animation);
 
 	animation->SetTarget(object);
 

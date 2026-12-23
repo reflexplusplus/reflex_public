@@ -84,6 +84,8 @@ void Reflex::GLX::Detail::Recycler::Keep(GLX::Object & object)
 {
 	if (!Search(m_kept, &object))
 	{
+		if (!HasEntered(object)) m_enter(object, m_enter_flags);
+		
 		m_kept.Push(&object);
 	}
 }

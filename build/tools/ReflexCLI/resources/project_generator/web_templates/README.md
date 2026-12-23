@@ -55,13 +55,19 @@ Select a launch folder in the target's `@web` configuration with
 `launch_folder: "platform_assets/web/";`. This replaces the old `entry_page`
 setting. It follows normal generator path resolution rules; a configured folder
 must exist. Without the setting, generation uses the stock launcher.
-Generation installs the stock `index.html`, `viewport.js` and `.htaccess`, then
+Generation installs the stock `index.html`, `styles.css`, `viewport.js` and `.htaccess`, then
 recursively overlays the launch folder. Supply a file with the same name to
 override any of them. The optional `attachViewport` helper handles canvas
 sizing, scrolling and optional touch gestures. Import it from `./viewport.js?[BUILD_TIMESTAMP]` in the
 launcher. Regenerate the Web project after changing launcher assets.
 The standard app configurations select `platform_assets/web/`; Widgets selects
 `project_assets/web/`. Images, scripts and other assets are included too.
+
+For mobile text input, keep `<template id="reflex-keyboard">` in the launcher.
+The runtime clones its dialog and keeps the input or textarea for the current
+edit. Keep both fields and the two buttons with `data-action="cancel"` and
+`data-action="done"`. You can change the labels and layout. The launcher loads
+`./styles.css?[BUILD_TIMESTAMP]` for page and dialog styling.
 
 To offer window switching, put a hidden `<select id="windows" aria-label="Window" hidden></select>`
 in the launcher and pass it to `attachViewport`. Omit `windowSelector` to leave
@@ -121,7 +127,7 @@ Source files are never overwritten. Source edits require regeneration;
 for temporary experiments, edit the generated folder under `launchers/`.
 Packaging substitutes build values into output files without changing that folder.
 Internal runtime imports, Worker URLs and audio worklet URLs use a shared
-revision query (currently `?r7-dev`). When the runtime changes, increment the
+revision query (currently `?r8d`). When the runtime changes, increment the
 last stable release's revision once per development cycle. For local edits under an unchanged
 revision, disable or clear the browser cache. Packaging copies the runtime
 modules unchanged except for `thread-worker.js`, which it combines with
@@ -160,7 +166,7 @@ assets are not missed. Static archives are recreated when relinking to remove
 objects belonging to deleted source files.
 
 Applications use the configured output directory and produce `<OutputName>.wasm`,
-`index.html`, `viewport.js` and `runtime/*.js`. Static targets produce
+`index.html`, `styles.css`, `viewport.js` and `runtime/*.js`. Static targets produce
 `lib<OutputName>.a` and do not package browser files. Source dependencies use the normal project graph;
 SDK libraries live under `bin/lib/web/<Configuration>/`. Release builds publish
 these Debug/Release archives as `reflex-libs-web.zip` for both `reflex` and

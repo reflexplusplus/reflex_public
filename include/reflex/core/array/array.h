@@ -1018,9 +1018,9 @@ template <class TYPE> REFLEX_INLINE bool Reflex::Array<TYPE>::operator!=(const V
 
 template <class TYPE> template <bool OVER> inline bool Reflex::Array<TYPE>::DoAllocate(UInt capacity)
 {
-	m_capacity = OVER ? Detail::CalculateExpandedCapacity(capacity) : capacity;
+	if constexpr (OVER) capacity = Detail::CalculateExpandedCapacity(capacity);
 
-	if (auto ptr = Detail::NullTerminator<TYPE,kIsNullTerminated>::Allocate(allocator, m_capacity, AllocInfo("Array::DoAllocate")))
+	if (auto ptr = Detail::NullTerminator<TYPE,kIsNullTerminated>::Allocate(allocator, capacity, AllocInfo("Array::DoAllocate")))
 	{
 		if constexpr (kIsRawConstructible<TYPE>)
 		{
@@ -1044,16 +1044,12 @@ template <class TYPE> template <bool OVER> inline bool Reflex::Array<TYPE>::DoAl
 
 		m_ptr = ptr;
 
+		m_capacity = capacity;
+
 		return true;
 	}
 	else
 	{
-		m_capacity = 0;
-
-		allocator->Free(m_ptr);
-
-		m_ptr = 0;
-
 		return false;
 	}
 }

@@ -1,7 +1,11 @@
 # Working with GLX
 
-Start with `reflex doc info Reflex::GLX --root cpp`. For a specific task, use
-`reflex doc info "<path>" --root cpp` with a path below.
+Start with `reflex doc info Reflex::GLX --root cpp`. For the C++ guides below,
+use `reflex doc info "<path>" --root cpp`.
+
+For stylesheet layer properties, use the **GLX Layers** codebase (`glx`).
+Run `reflex doc info Border --root glx` to see the properties `Border` accepts
+and their types. Replace `Border` with the layer name you need.
 
 | Task | Path |
 | --- | --- |

@@ -1464,6 +1464,14 @@ See also Bootstrap::Detail::SetStyle.
 #p fg: Text(value: &label, font: Small, colour: 0);
 </code>
 
+#p To check which properties a layer accepts and their types, select $qGLX Layers$q from the codebase selector in the documentation browser header and look up the layer by name.
+
+#p On the command line, use --root glx with the layer name. This command looks up the Border layer used above.
+
+<code>
+#p reflex doc info Border --root glx
+</code>
+
 #h2 Grouping layers
 
 #p Some layers (such as Mask and Align) are grouping layers that include a 'content' property, which is itself a nested array of layers:
@@ -2422,6 +2430,18 @@ See also Bootstrap::Detail::SetStyle.
 #p 	e.id = kNullKey;	//change the Event id to effectively hide the event from parents
 #p 	return false;	//return false as this object doesnt want to receive the drop
 </code>
+
+#h1 Auto-scrolling during a drag
+
+#p To scroll a viewport while dragging near its edges, include reflex_ext/glx/functions/drag_drop.h and call this once when setting up the viewport.
+
+<code>
+#p GLX::EnableDragDropAutoScroll(viewport);
+</code>
+
+#p The helper starts half-page scrolling when a drag begins and disables it when the drag ends. It allows scrolling outside the viewport body if focus is in the viewport's branch when the drag starts.
+
+#p For direct control, call viewport.EnableAutoScroll(0.5f, false) on kDragDropEnter and viewport.DisableAutoScroll() on kDragDropLeave. Pass true for 'scoped' to keep scrolling beyond the body. If scrolling moves drop targets under a stationary pointer, refresh the drop preview as the view moves.
 
 #h1 Reading drag data
 
@@ -9248,6 +9268,8 @@ See also Bootstrap::Detail::SetStyle.
 
 #p OnProcessRt runs on the audio thread and receives the actual block length. Write every output channel. For block-rate work, use parameter_group_flags to decide which calculations to revisit. A bit can represent several changes and carries no timing information.
 
+#p In plug-in mode, events_in.clock is true when the host reports that its transport is running. It is false when the host reports a stopped transport or supplies no transport state. In standalone mode, clock is always false. The standalone values of bps (2.0, or 120 BPM) and beatpos (0.0) are fixed placeholders. Standalone code that needs tempo sync must supply its own tempo and advance its own beat position.
+
 #p Bootstrap applies incoming automation before calling OnProcessRt. GetParameterValues() can already contain the last value in the block. For sample-accurate work, keep the previous effective value and follow the automation events in events_in.events. For a change at position 48 in a 128-sample block, process samples 0 through 47 with the old value, apply the event, then continue from sample 48. Seed the starting value on reset and recall.
 
 <span>
@@ -11786,7 +11808,7 @@ See also Bootstrap::Detail::SetStyle.
 #p iOS uses generic password items with 'kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly' and does not request synchronization.
 #p Linux loads libsecret at runtime. Operations require a Secret Service provider in the user's D-Bus session. Writes use the default collection.
 #p Android stores AES-256-GCM ciphertext in the app's private no-backup directory and keeps the encryption key in Android Keystore. The key identity is authenticated with the ciphertext.
-#p Web is disabled by default. Enable it with 'secretStorage: true' in the web launcher's 'startReflex()' options. The first 'Create' starts a dedicated worker that stores AES-256-GCM ciphertext and a non-exportable Web Crypto key in IndexedDB. The worker closes when the last store is released. If browser storage or cryptography is unavailable, 'Create' returns 'SecretStorage::null'.
+#p Web requires a secure browser context. The first 'Create' starts a dedicated worker that stores AES-256-GCM ciphertext and a non-exportable Web Crypto key in IndexedDB. The worker closes when the last store is released. If browser storage or cryptography is unavailable, 'Create' returns 'SecretStorage::null'.
 </list>
 
 #p There is no plaintext fallback. Account and app isolation depend on the platform.
@@ -12272,4 +12294,49 @@ See also Bootstrap::Detail::SetStyle.
 ";
 
 	Path: ["Reflex", "Data", "History"];
+};
+
+705:
+{
+	@WString Description: "#p Reads up to 'buffer_capacity' bytes from the stream into 'bytes'. Returns the number of bytes read. Use this count to determine how many bytes to process.
+
+#p A file read can return fewer bytes at the end of the file. A socket read waits for the requested number of bytes or until the connection closes, the read times out, or an error occurs.";
+
+	Path: ["Reflex", "System", "ByteStream", "Read"];
+};
+
+706:
+{
+	@WString Description: "#p Writes up to 'size' bytes from 'bytes' to the stream. Returns the number of bytes written.
+
+#p If the return value is less than 'size', the stream accepted only part of the buffer. If you retry, advance the source pointer by the returned count and reduce the remaining size by the same amount. A return value of zero means no bytes were written.";
+
+	Path: ["Reflex", "System", "ByteStream", "Write"];
+};
+
+707:
+{
+	@WString Description: "#p Scrolls every 750 ms while the pointer stays within 48 logical units of a viewport body edge. The active drag pointer takes priority in the viewport's window. 'amount' is a fraction of the visible span (default 0.95). Set 'scoped' to true to allow scrolling outside the body (default false).";
+
+	Path: ["Reflex", "GLX", "AbstractViewPort", "EnableAutoScroll"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+708:
+{
+	@WString Description: "#p Stops scheduling edge scrolls for this viewport. Call this when the pointer leaves the drop target or the drag ends.";
+
+	Path: ["Reflex", "GLX", "AbstractViewPort", "DisableAutoScroll"];
+
+	Module: ["Reflex", "GLX", "Widgets"];
+};
+
+709:
+{
+	@WString Description: "#p Registers drag begin and end listeners that enable half-page auto-scrolling for the duration of each drag. Scrolling can continue outside the viewport body if focus starts in the viewport's branch. Pass false to remove the listeners. Declared in reflex_ext/glx/functions/drag_drop.h.";
+
+	Path: ["Reflex", "GLX", "EnableDragDropAutoScroll"];
+
+	Module: ["Reflex", "GLX", "Events", "Drag & Drop"];
 };

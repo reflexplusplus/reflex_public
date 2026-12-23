@@ -68,6 +68,8 @@ struct ReorderContainer : public Reflex::Object
 	Array < Pair <GLX::Object*, Float> > m_current;
 
 
+	static constexpr Key32 kReorderSize = "list_reorder_size";
+	
 	static inline const Float kLogFloor = Log(0.01f) / Log(2.0f);
 };
 
@@ -91,6 +93,10 @@ ReorderContainer::ReorderContainer(List & list, UInt idx)
 
 	for (auto & i : list)
 	{
+		const Size size = i.GetRect().size;
+
+		SetBounds(i, kReorderSize, size, size);
+		
 		EnableAbsolute(i);
 
 		i.ComputeLayout();
@@ -160,7 +166,12 @@ ReorderContainer::~ReorderContainer()
 
 		DetachClock(*m_list, K32("onclock"));
 
-		for (auto & i : m_objects) EnableInline<false>(i.a, GLX::kOrientationFit);
+		for (auto & i : m_objects)
+		{
+			UnsetBounds(i.a, kReorderSize);
+		
+			EnableInline<false>(i.a, GLX::kOrientationFit);
+		}
 
 		m_objects[m_from].a->UnsetState(List::kReorderState);
 

@@ -128,7 +128,7 @@ REFLEX_INLINE Reflex::File::PersistentPropertySet & Reflex::File::PersistentProp
 	{
 		format->Reset(*this);
 
-		format->Decode(*this, EncodePropertySet(format, rhs));
+		format->Decode(EncodePropertySet(format, rhs), *this);
 	}
 
 	return *this;

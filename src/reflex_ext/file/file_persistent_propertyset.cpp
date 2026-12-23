@@ -63,7 +63,7 @@ bool Reflex::File::PersistentPropertySet::Open(const WString::View & path, Key32
 
 		format->Reset(*this);
 
-		ok = format->Decode(*this, archive);
+		ok = format->Decode(archive, *this);
 	}
 
 	State::Notify();
@@ -79,7 +79,7 @@ void Reflex::File::PersistentPropertySet::Save(const WString::View & path)
 
 	Data::Archive archive;
 
-	format->Encode(archive, *this);
+	format->Encode(*this, archive);
 
 	File::Save(path, archive);
 }

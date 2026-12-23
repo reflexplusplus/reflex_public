@@ -26,9 +26,9 @@ namespace Reflex::Data
 
 REFLEX_NS(Reflex::Data::Detail)
 
-void BytesToHex(const CString::Region & output, const Archive::View & bytes);	//client responsibility to ensure output size is correct
+void BytesToHex(const Archive::View & bytes, const CString::Region & output);	//client responsibility to ensure output size is correct
 
-void HexToBytes(const Archive::Region & output, const CString::View & hex);
+void HexToBytes(const CString::View & hex, const Archive::Region & output);
 
 REFLEX_END
 
@@ -40,7 +40,7 @@ inline CString BytesToHex(const Archive::View & bytes)
 
 	rtn.SetSize(bytes.size * 2);
 
-	Detail::BytesToHex(rtn, bytes);
+	Detail::BytesToHex(bytes, rtn);
 
 	return rtn;
 }
@@ -53,7 +53,7 @@ inline Archive HexToBytes(const CString::View & hex)
 
 	rtn.SetSize(hex.size / 2);
 
-	Detail::HexToBytes(rtn, hex);
+	Detail::HexToBytes(hex, rtn);
 
 	return rtn;
 }

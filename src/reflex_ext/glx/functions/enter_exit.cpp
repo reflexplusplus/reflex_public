@@ -16,6 +16,40 @@ constexpr Float kEnterExitFadeTime = 0.25f;
 
 constexpr UInt32 kentering_opacity = Reflex::Detail::MergeHashes(kentering, kopacity);
 
+Margin CollapseMargin(bool y, Margin margin)
+{
+	Detail::SetSize(y, margin.near, 0.0f);
+	Detail::SetSize(y, margin.far, 0.0f);
+	return margin;
+}
+
+Unretained <Animation> CreateEnterExitSizeAnimation(bool y, Float from, Float to, const Margin & margin_from, const Margin & margin_to)
+{
+	Float near_from = Detail::GetSize(y, margin_from.near);
+	Float near_to = Detail::GetSize(y, margin_to.near);
+	Float far_from = Detail::GetSize(y, margin_from.far);
+	Float far_to = Detail::GetSize(y, margin_to.far);
+	if (near_from == near_to && far_from == far_to)
+	{
+		return CreateMaxBoundsAnimation(kentering, y, from, to);
+	}
+
+	// Use the largest change to set the decay cutoff, even when only the margins move.
+	Float range = Max(Abs(to - from), Max(Abs(near_to - near_from), Abs(far_to - far_from)));
+	return CreateLogarithmicAnimation(0.0f, range, [=](Object & object, Float value)
+	{
+		Float x = value / range;
+		Size max = kLarge;
+		Detail::SetSize(y, max, RoundNearest(LinearInterpolate(x, from, to)));
+		SetBounds(object, kentering, {}, max);
+
+		Margin margin = margin_to;
+		Detail::SetSize(y, margin.near, LinearInterpolate(x, near_from, near_to));
+		Detail::SetSize(y, margin.far, LinearInterpolate(x, far_from, far_to));
+		SetMargin(object, kentering, margin);
+	}, 0.003f);
+}
+
 struct EnterExitState : public Reflex::Object
 {
 	REFLEX_IF_DEBUG(REFLEX_OBJECT(GLX::EnterExitState, Reflex::Object));
@@ -27,306 +61,195 @@ struct EnterExitState : public Reflex::Object
 		kStageExited,
 	};
 
-	//static constexpr Float st_in = 0.5f;
-	//static constexpr Float st_out = 0.125f;	//0.125f;
-	//static constexpr Float st_max = 192.0f;
-
-
-	EnterExitState(GLX::Object & object, bool entering, bool fade)
+	explicit EnterExitState(GLX::Object & object)
 		: mouse(object.PointerEnabled()),
-		stage(kStageInit),
-		flags(kEnterAnimationFade | kEnterAnimationSize),
 		render(object.GetMod(kentering_opacity)->GetRender())
 	{
-		if (entering)
-		{
-			if (fade)
-			{
-				SetOpacity(object, kentering, 0.0f, render);
-			}
-
-			current_opacity = fade ? 0.0f : 1.0f;
-
-			current_size = {};
-		}
-		else
-		{
-			current_opacity = GetOpacity(object, kentering);
-
-			current_size = object.GetRect().size;
-		}
 	}
 
-	static AlreadyRetained <EnterExitState> Acquire(GLX::Object & object, bool entering, bool fade)
+	bool Begin(GLX::Object & object, Stage target)
 	{
-		if (auto data = object.QueryProperty<EnterExitState>(kentering))
-		{
-			data->current_opacity = GetOpacity(object, kentering);
+		if (!SetFiltered(stage, target)) return false;
 
-			data->current_size = object.GetRect().size;
-
-			return *data;
-		}
-		else
-		{
-			auto state = REFLEX_CREATE(EnterExitState, object, entering, fade);
-
-			object.SetProperty(kentering, state);
-
-			return state;
-		}
+		Stop(object, kentering);
+		return true;
 	}
-
-	void ApplyClip(GLX::Object & object, bool y)
-	{
-		bool clip = !True(flags & kEnterNoClip);
-
-		SetClip(object, kentering, !y && clip, y && clip);
-	}
-
 
 	Pair <bool> mouse;
-
 	Stage stage = kStageInit;
-
-	UInt8 flags;
-
+	UInt8 flags = kEnterAnimationFade | kEnterAnimationSize;
 	Detail::ComputedStyle::Render render;
-
-	Float current_opacity;
-
-	Size current_size;
 };
+
+void ApplyClip(Object & object, bool y, UInt8 flags)
+{
+	bool clip = !True(flags & kEnterNoClip);
+	SetClip(object, kentering, !y && clip, y && clip);
+}
+
+void FinishEnter(Object & object)
+{
+	UnsetOpacity(object, kentering);
+	UnsetClip(object, kentering);
+	UnsetBounds(object, kentering);
+	UnsetMargin(object, kentering);
+	object.UnsetState(kentering);
+}
+
+void FinishExit(Object & object, bool detach, UInt8 flags)
+{
+	if (!detach && (flags & kEnterAnimationFade)) Detail::Hide(object);
+
+	object.UnsetState(kentering);
+
+	if (detach)
+	{
+		UnsetMargin(object, kentering);
+		object.Detach();
+	}
+}
+
+void EnterImpl(Object & object, UInt8 flags, bool animate)
+{
+	auto data = Data::Detail::AcquireProperty<EnterExitState>(object, kentering, object);
+	data->flags = flags;
+	bool first_enter = data->stage == EnterExitState::kStageInit;
+	if (!data->Begin(object, EnterExitState::kStageEntered)) return;
+
+	EnableMouse(object, data->mouse.a, data->mouse.b);
+	Detail::Show(object);
+
+	if (!animate)
+	{
+		FinishEnter(object);
+		return;
+	}
+
+	auto playlist = REFLEX_CREATE(PlayList);
+	auto multi = AddScene(*playlist, REFLEX_CREATE(Multi));
+
+	if (flags & kEnterAnimationFade)
+	{
+		if (first_enter) SetOpacity(object, kentering, 0.0f, data->render);
+
+		auto fade = CreateOpacityAnimation(kentering, 0.0f, 1.0f, data->render);
+		fade->SetTime(kEnterExitFadeTime);
+		fade->SetEasing(InterpolatedAnimation::kEaseIn2x);
+		AddScene(multi, fade);
+	}
+	else
+	{
+		UnsetOpacity(object, kentering);
+	}
+
+	Margin margin_from{};
+	if (!first_enter && (flags & kEnterAnimationSize))
+	{
+		object.ComputeLayout();
+		margin_from = object.GetComputedStyle()->GetMargin();
+	}
+
+	UnsetBounds(object, kentering);
+	UnsetMargin(object, kentering);
+
+	if (flags & kEnterAnimationSize)
+	{
+		bool y = GetAxis(object.GetParent());
+		ApplyClip(object, y, flags);
+
+		Float from = first_enter ? 0.0f : Detail::GetSize(y, object.GetRect().size);
+		Float to = Detail::GetSize(y, Detail::ComputeContentSize(object));
+		auto margin_to = object.GetComputedStyle()->GetMargin();
+		if (first_enter) margin_from = CollapseMargin(y, margin_to);
+
+		multi->Add(CreateEnterExitSizeAnimation(y, from, to, margin_from, margin_to));
+	}
+
+	playlist->Add(CreateCallbackAnimation(&FinishEnter));
+	object.SetState(kentering);
+	Run(object, kentering, playlist);
+}
+
+void ExitImpl(Object & object, bool detach, UInt8 or_flags, bool animate)
+{
+	auto data = Data::Detail::AcquireProperty<EnterExitState>(object, kentering, object);
+	if (!data->Begin(object, EnterExitState::kStageExited)) return;
+
+	EnableMouse(object, false, true);
+	UInt8 flags = data->flags | or_flags;
+
+	if (!animate)
+	{
+		UnsetClip(object, kentering);
+		SetOpacity(object, kentering, 0.0f, data->render);
+
+		if (flags & kEnterAnimationSize)
+		{
+			SetBounds(object, kentering, {}, {});
+			if (!detach)
+			{
+				object.ComputeLayout();
+				bool y = GetAxis(object.GetParent());
+				SetMargin(object, kentering, CollapseMargin(y, object.GetComputedStyle()->GetMargin()));
+			}
+		}
+
+		FinishExit(object, detach, flags);
+		return;
+	}
+
+	auto playlist = New<PlayList>();
+	auto multi = AddScene(*playlist, New<Multi>());
+
+	if (flags & kEnterAnimationFade)
+	{
+		auto fade = CreateOpacityAnimation(kentering, 1.0f, 0.0f, data->render);
+		fade->SetTime(kEnterExitFadeTime);
+		AddScene(multi, fade);
+	}
+
+	if (flags & kEnterAnimationSize)
+	{
+		bool y = GetAxis(object.GetParent());
+		ApplyClip(object, y, flags);
+
+		Float from = Detail::GetSize(y, object.GetRect().size);
+		object.ComputeLayout();
+		auto margin = object.GetComputedStyle()->GetMargin();
+		AddScene(multi, CreateEnterExitSizeAnimation(y, from, 0.0f, margin, CollapseMargin(y, margin)));
+	}
+
+	playlist->Add(CreateCallbackAnimation([detach, flags](Object & object)
+	{
+		// A size-only exit keeps the attached content clipped at zero size.
+		if (detach || (flags & kEnterAnimationFade)) UnsetClip(object, kentering);
+		FinishExit(object, detach, flags);
+	}));
+
+	object.SetState(kentering);
+	Run(object, kentering, playlist);
+}
 
 REFLEX_END_INTERNAL
 
 void Reflex::GLX::Enter(Object & object, UInt8 flags)
 {
-	auto data = EnterExitState::Acquire(object, true, flags & kEnterAnimationFade);
-
-	data->flags = flags;
-
-	if (SetFiltered(data->stage, EnterExitState::kStageEntered))
-	{
-		auto & mouse = data->mouse;
-
-		EnableMouse(object, mouse.a, mouse.b);
-
-
-		Stop(object, kentering);
-
-		auto playlist = REFLEX_CREATE(PlayList);
-
-		auto multi = AddScene(*playlist, REFLEX_CREATE(Multi));
-
-
-		Detail::Show(object);
-
-		
-		//fade
-
-		if (flags & kEnterAnimationFade)
-		{
-			auto fade = CreateOpacityAnimation(kentering, 0.0f, 1.0f, data->render);
-
-			fade->SetTime(kEnterExitFadeTime);
-
-			fade->SetEasing(InterpolatedAnimation::kEaseIn2x);
-
-			AddScene(multi, fade);
-		}
-		else
-		{
-			UnsetOpacity(object, kentering);
-		}
-
-
-		//size
-
-		UnsetBounds(object, kentering);
-
-		bool y = GetAxis(object.GetParent());
-
-		if (flags & kEnterAnimationSize)
-		{
-			data->ApplyClip(object, y);
-
-			Float from = Detail::GetSize(y, data->current_size);
-
-			Float to = Detail::GetSize(y, Detail::ComputeContentSize(object));
-
-			multi->Add(CreateMaxBoundsAnimation(kentering, y, from, to));
-
-			playlist->Add(CreateCallbackAnimation([](Object & object)
-			{
-				UnsetOpacity(object, kentering);
-
-				UnsetClip(object, kentering);
-
-				UnsetBounds(object, kentering);
-
-				object.UnsetState(kentering);
-			}));
-		}
-		else
-		{
-			playlist->Add(CreateCallbackAnimation([](Object & object)
-			{
-				UnsetOpacity(object, kentering);
-
-				object.UnsetState(kentering);
-			}));
-		}
-
-		object.SetState(kentering);
-
-		Run(object, kentering, playlist);
-	}
+	EnterImpl(object, flags, true);
 }
 
 void Reflex::GLX::Exit(Object & object, bool detach, UInt8 or_flags)
 {
-	auto data = EnterExitState::Acquire(object, false, false);
-
-	if (SetFiltered(data->stage, EnterExitState::kStageExited))
-	{
-		Stop(object, kentering);
-
-		auto playlist = REFLEX_CREATE(PlayList);
-
-		auto multi = AddScene(*playlist, REFLEX_CREATE(Multi));
-
-
-		//object.ComputeLayout();	//cant see why needed, removed 5/5/2025
-
-		EnableMouse(object, false, true);
-
-		auto flags = data->flags | or_flags;
-
-
-
-		//fade
-
-		if (flags & kEnterAnimationFade)
-		{
-			auto fade = CreateOpacityAnimation(kentering, 1.0f, 0.0f, data->render);
-
-			fade->SetTime(kEnterExitFadeTime);
-
-			AddScene(multi, fade);
-		}
-
-		
-		//size
-		
-		bool y = GetAxis(object.GetParent());
-
-		if (flags & kEnterAnimationSize)
-		{
-			data->ApplyClip(object, y);
-
-			AddScene(multi, CreateMaxBoundsAnimation(kentering, y, Detail::GetSize(y, data->current_size), 0.0f));
-		}
-
-
-		//finish
-
-		if (detach)
-		{
-			playlist->Add(CreateCallbackAnimation([](Object & object)
-			{
-				UnsetClip(object, kentering);
-
-				object.UnsetState(kentering);
-
-				object.Detach();
-			}));
-		}
-		else if (data->flags & kEnterAnimationFade)
-		{
-			playlist->Add(CreateCallbackAnimation([](Object & object)
-			{
-				UnsetClip(object, kentering);
-
-				//EnableMouse(object, false, true);
-
-				Detail::Hide(object);
-
-				object.UnsetState(kentering);
-			}));
-		}
-		else
-		{
-			playlist->Add(CreateCallbackAnimation([](Object & object)
-			{
-				//EnableMouse(object, false, false);
-
-				object.UnsetState(kentering);
-			}));
-		}
-
-		object.SetState(kentering);
-
-		Run(object, kentering, playlist);
-	}
+	ExitImpl(object, detach, or_flags, true);
 }
 
 void Reflex::GLX::SkipEnter(Object & object, UInt8 flags)
 {
-	auto data = EnterExitState::Acquire(object, true, false);
-
-	data->flags = flags;
-
-	if (SetFiltered(data->stage, EnterExitState::kStageEntered))
-	{
-		auto & mouse = data->mouse;
-
-		EnableMouse(object, mouse.a, mouse.b);
-
-		Stop(object, kentering);
-
-		UnsetOpacity(object, kentering);
-
-		UnsetBounds(object, kentering);
-
-		UnsetClip(object, kentering);
-
-		Detail::Show(object);
-	}
+	EnterImpl(object, flags, false);
 }
 
 void Reflex::GLX::SkipExit(Object & object, bool detach, UInt8 or_flags)
 {
-	auto data = EnterExitState::Acquire(object, false, false);
-
-	if (SetFiltered(data->stage, EnterExitState::kStageExited))
-	{
-		EnableMouse(object, false, true);
-
-		Stop(object, kentering);
-
-		UnsetClip(object, kentering);
-
-		SetOpacity(object, kentering, 0.0f, data->render);
-
-		if (data->flags & kEnterAnimationSize)
-		{
-			SetBounds(object, kentering, {}, {});
-		}
-
-		if (detach)
-		{
-			object.Detach();
-		}
-		else if (data->flags & kEnterAnimationFade)
-		{
-			Detail::Hide(object);
-		}
-		//else
-		//{
-		//	EnableMouse(object, false, true);
-		//}
-	}
+	ExitImpl(object, detach, or_flags, false);
 }
 
 bool Reflex::GLX::HasEntered(const Object & object)

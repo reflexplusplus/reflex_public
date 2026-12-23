@@ -1,10 +1,11 @@
 // Page-side loader. Reflex application execution takes place in the worker.
 const PAGE_BYTES = 65536;
-import { createMIDIManager } from "./midi.js?r7-dev";
-import { createThreadManager } from "./threads.js?r7-dev";
-import { attachInput } from "./input.js?r7-dev";
-import { createIOManager } from "./io.js?r7-dev";
-import { createSecretStorageManager } from "./secret-storage.js?r7-dev";
+import { createMIDIManager } from "./midi.js?r8-dev";
+import { createThreadManager } from "./threads.js?r8-dev";
+import { attachInput } from "./input.js?r8-dev";
+import { createKeyboard } from "./keyboard.js?r8-dev";
+import { createIOManager } from "./io.js?r8-dev";
+import { createSecretStorageManager } from "./secret-storage.js?r8-dev";
 
 function workerError(message) {
     const error = new Error(message);
@@ -66,7 +67,7 @@ async function downloadModule(response, onProgress) {
     return bytes.buffer;
 }
 
-export async function startReflex({ moduleUrl, canvas, initialBytes, maximumBytes, commandLine = [], onError = console.error, onProgress, importsUrl, importsPort, secretStorage = false,
+export async function startReflex({ moduleUrl, canvas, initialBytes, maximumBytes, commandLine = [], onError = console.error, onProgress, importsUrl, importsPort,
     getScreenSize = () => ({ width: window.innerWidth, height: window.innerHeight }) }) {
     if (!globalThis.crossOriginIsolated)
         throw new Error("Reflex shared memory requires cross-origin isolation (COOP/COEP)");
@@ -90,7 +91,8 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     const midiSupported = exports.has("reflexMidiPorts") && exports.has("reflexMidiInput");
     const memory = new WebAssembly.Memory({ initial, maximum, shared: true });
     const timeOrigin = performance.timeOrigin + performance.now();
-    const worker = new Worker(new URL("./application-worker.js?r7-dev", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./application-worker.js?r8-dev", import.meta.url), { type: "module" });
+    const keyboard = createKeyboard(canvas, worker);
     const windows = new Map();
     const windowListeners = new Set();
     const getWindows = () => Array.from(windows.values());
@@ -100,7 +102,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         for (const listener of windowListeners) listener(getWindows());
     };
     const io = createIOManager(memory, failRuntime);
-    const secrets = createSecretStorageManager(memory, secretStorage === true);
+    const secrets = createSecretStorageManager(memory);
     const midi = createMIDIManager(worker);
     const openURL = url =>
     {
@@ -189,6 +191,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     });
     let screenSize;
     const setScreenSize = (width, height) => {
+        if (keyboard.active) return; // A soft keyboard resize must not restart GLX.
         const next = logicalScreenSize({ width, height });
         if (next.width === screenSize.width && next.height === screenSize.height && next.density === screenSize.density) return;
         screenSize = next;
@@ -218,9 +221,21 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         onError(error);
     };
     let failure;
+    let resolveStartup;
     let rejectStartup;
+    const detachShutdown = () => {
+        window.removeEventListener("beforeunload", requestShutdown);
+        window.removeEventListener("pagehide", requestShutdown);
+    };
+    const requestShutdown = event => {
+        if (event.type === "pagehide" && event.persisted) return;
+        detachShutdown();
+        // Leave I/O available until C++ teardown returns.
+        worker.postMessage({ type: "stop" });
+    };
     const stop = () =>
     {
+        detachShutdown();
         // Terminate the Wasm callers. Pending synchronous calls must never resume after a worker crash.
         worker.terminate();
         threads.stop();
@@ -234,6 +249,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         if (audioContext) audioContext.close().catch(onError);
         detachDensity();
         detachInput();
+        keyboard.dismiss();
     };
     function failRuntime(error)
     {
@@ -248,7 +264,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     }
     const initializeAudio = async () =>
     {
-        await audioContext.audioWorklet.addModule(new URL("./audio-worklet.js?r7-dev", import.meta.url));
+        await audioContext.audioWorklet.addModule(new URL("./audio-worklet.js?r8-dev", import.meta.url));
         if (failure) throw failure;
         const pointer = await new Promise((resolve, reject) =>
         {
@@ -291,38 +307,50 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     };
     try {
         const offscreen = canvas.transferControlToOffscreen();
-        await new Promise((resolve, reject) => {
-            rejectStartup = reject;
-            worker.onerror = event => failRuntime(new Error(event.message || "Reflex application worker failed"));
-            worker.onmessageerror = () => failRuntime(new Error("Could not decode a message from the Reflex application worker"));
-            worker.onmessage = event => {
-                if (threads.handle(event) || handleService(event)) return;
-                const { data } = event;
-                if (data.type === "size") setSize(data);
-                if (data.type === "window") updateWindow(data);
-                if (data.type === "title") document.title = data.text;
-                if (data.type === "cursor") canvas.style.cursor = data.cursor;
-                else if (data.type === "ready") resolve();
-                else if (data.type === "error") failRuntime(workerError(data.message));
-            };
-            const transfer = importsPort ? [offscreen, importsPort] : [offscreen];
-            screenSize = logicalScreenSize(getScreenSize());
-            io.connect(worker, { type: "start", module, memory, canvas: offscreen, screenSize, systemID, timeOrigin, commandLine,
-                importsUrl: applicationImportsUrl, pagePort: importsPort }, transfer);
-        });
-        rejectStartup = undefined;
+        worker.onerror = event => failRuntime(new Error(event.message || "Reflex application worker failed"));
+        worker.onmessageerror = () => failRuntime(new Error("Could not decode a message from the Reflex application worker"));
         worker.onmessage = event => {
             if (failure) return;
             if (threads.handle(event) || handleService(event)) return;
             const { data } = event;
-            if (data.type === "size") setSize(data);
-            if (data.type === "window") updateWindow(data);
-            if (data.type === "title") document.title = data.text;
-            if (data.type === "cursor") canvas.style.cursor = data.cursor;
-            if (data.type === "error") failRuntime(workerError(data.message));
-            if (data.type === "audio-configured" && audioConfiguration) { audioConfiguration.resolve(data.pointer); audioConfiguration = undefined; }
+            switch (data.type) {
+                case "size": setSize(data); break;
+                case "window": updateWindow(data); break;
+                case "title": document.title = data.text; break;
+                case "cursor": canvas.style.cursor = data.cursor; break;
+                case "set-clipboard":
+                    if (navigator.clipboard?.writeText) {
+                        navigator.clipboard.writeText(data.text)
+                            .catch(error => console.warn("Clipboard write failed", error));
+                    } else console.warn("Clipboard write unavailable");
+                    break;
+                case "show-keyboard": keyboard.show(data); break;
+                case "dismiss-keyboard": keyboard.dismiss(data.request); break;
+                case "error": failRuntime(workerError(data.message)); break;
+                case "stopped": stop(); break;
+                case "audio-configured":
+                    if (audioConfiguration) {
+                        audioConfiguration.resolve(data.pointer);
+                        audioConfiguration = undefined;
+                    }
+                    break;
+                case "ready": resolveStartup(); break;
+            }
         };
-        const input = attachInput(canvas, worker, timeOrigin);
+        await new Promise((resolve, reject) => {
+            resolveStartup = resolve;
+            rejectStartup = reject;
+            const transfer = importsPort ? [offscreen, importsPort] : [offscreen];
+            screenSize = logicalScreenSize(getScreenSize());
+            io.connect(worker, { type: "start", module, memory, canvas: offscreen, screenSize, systemID, timeOrigin, commandLine,
+                coarsePointer: matchMedia("(pointer: coarse)").matches,
+                importsUrl: applicationImportsUrl, pagePort: importsPort }, transfer);
+        });
+        resolveStartup = undefined;
+        rejectStartup = undefined;
+        window.addEventListener("beforeunload", requestShutdown);
+        window.addEventListener("pagehide", requestShutdown);
+        const input = attachInput(canvas, worker, timeOrigin, keyboard);
         detachInput = input.detach;
         if (audioSupported)
         {

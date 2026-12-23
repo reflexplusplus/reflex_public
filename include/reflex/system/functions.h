@@ -23,6 +23,8 @@ namespace Reflex::System
 
 	UInt64 GetTime();
 
+	Int32 GetTimezoneOffset(UInt64 timestamp);	//local time minus UTC in seconds at the given Unix timestamp
+
 	Float64 GetElapsedTime();	//high accuracy performance-timer
 
 	Array <UInt8> GetEnvironmentVariable(const CString & var);

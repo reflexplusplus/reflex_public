@@ -66,6 +66,11 @@ import kotlin.time.Duration.Companion.milliseconds
 
 open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity(), OnApplyWindowInsetsListener {
 	companion object {
+		// Match System::VirtualKeyboardStage.
+		private const val kVirtualKeyboardUpdate = 0
+		const val kVirtualKeyboardComplete = 1
+		const val kVirtualKeyboardCancel = 2
+
 		private var appContext: Context? = null
 
 		@JvmStatic @Suppress("unused") // Used from C++
@@ -102,8 +107,7 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 	private external fun onRecordingPermissionResult(granted: Boolean)
 	private external fun onWindowInsetsChanged(interactable: IntArray)
 	private external fun onBackButtonPressed()
-	external fun onTextInputUpdate(text: String, selectionStart: Int, selectionEnd: Int)
-	external fun onTextInputFinished()
+	external fun onTextInput(stage: Int, text: String, selectionStart: Int, selectionEnd: Int)
 	private external fun onDeepLink(url: String)
 	external fun onUpdateTheme()
 	private external fun notifyResultFromOpenFileDialog(result: Array<ByteArray>?)
@@ -626,7 +630,7 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 						val hardwareEnter = event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_UP
 
 						if (softKeyboardEnter || hardwareEnter) {
-							imeInsertText(0, "\n")
+							onTextInput(kVirtualKeyboardComplete, view.text.toString(), view.selectionStart, view.selectionEnd)
 							true
 						} else {
 							false
@@ -634,7 +638,7 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 					}
 
 					doOnTextChanged { text, cursorAt, _, count ->
-						onTextInputUpdate(text.toString(), cursorAt + count, cursorAt + count)
+						onTextInput(kVirtualKeyboardUpdate, text.toString(), cursorAt + count, cursorAt + count)
 					}
 
 					addContentView(this, ViewGroup.LayoutParams(1, 1))
@@ -644,7 +648,6 @@ open class ReflexActivity(private val filepathsResourceId: Int) : NativeActivity
 			}
 			else {
 				textInputField?.let {
-					it.text.clear()
 					it.clearFocus()
 					textInputFocusSink.requestFocus()
 

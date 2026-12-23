@@ -294,7 +294,7 @@ struct AppImpl : public App
 	WString SetSchema(Data::Archive::View bytes) override
 	{
 		Data::PropertySet schema;
-		if (!Data::kPropertySheetFormat->Decode(schema, bytes))
+		if (!Data::kPropertySheetFormat->Decode(bytes, schema))
 		{
 			if (auto error = Data::GetError(schema))
 				return Join(L"Line ", ToWString(error.value.a), L"  ", ToWString(error.value.c));
@@ -338,7 +338,7 @@ struct AppImpl : public App
 				// ImportRow matches fields by ID. New columns retain their default values.
 				m_migrated = Table::Create(columns);
 				m_migrated->Allocate(m_table->GetNumRow());
-				for (auto & row : *GetTable()) Data::ImportRow(m_migrated->AddRow(), Data::ExportRow(row));
+				for (auto & row : *GetTable()) Data::ImportRow(Data::ExportRow(row), m_migrated->AddRow());
 			}
 			else if (IsSet(sort))
 			{

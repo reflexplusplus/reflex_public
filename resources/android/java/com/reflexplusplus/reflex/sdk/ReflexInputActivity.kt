@@ -31,7 +31,9 @@ class ReflexTextInputActivity : AppCompatActivity() {
 			this.text = text
 			this.selectionStart = selectionStart
 			this.selectionEnd = selectionEnd
-			this.onRequireInput(parent)
+			val request = onRequireInput
+			if (request === startNewActivity) onRequireInput = {}
+			request(parent)
 		}
 	}
 
@@ -55,28 +57,21 @@ class ReflexTextInputActivity : AppCompatActivity() {
 		val okButton = findViewById<Button>(resourceId("id", "ok_button"))
 		val cancelButton = findViewById<Button>(resourceId("id", "cancel_button"))
 
-		cancelButton.setOnClickListener {
-			Companion.parentActivity = null
-			resetOnSetParametersCallback()
-			parentActivity?.onTextInputFinished()
-			finish()
-		}
-
-		okButton.setOnClickListener {
+		fun finishInput(commit: Boolean) {
 			val parentActivity = Companion.parentActivity
 			resetOnSetParametersCallback()
-			parentActivity?.onTextInputUpdate(editText.text.toString(), editText.selectionStart, editText.selectionEnd)
-			parentActivity?.onTextInputFinished()
 			finish()
+			if (commit) {
+				parentActivity?.onTextInput(ReflexActivity.kVirtualKeyboardComplete, editText.text.toString(), editText.selectionStart, editText.selectionEnd)
+			} else {
+				parentActivity?.onTextInput(ReflexActivity.kVirtualKeyboardCancel, "", 0, 0)
+			}
 		}
 
+		cancelButton.setOnClickListener { finishInput(false) }
+		okButton.setOnClickListener { finishInput(true) }
 		editText.requestFocus()
-		onBackPressedDispatcher.addCallback {
-			val parentActivity = Companion.parentActivity
-			resetOnSetParametersCallback()
-			parentActivity?.onTextInputFinished()
-			finish()
-		}
+		onBackPressedDispatcher.addCallback { finishInput(false) }
 
 		onDismissInput = {
 			finish()

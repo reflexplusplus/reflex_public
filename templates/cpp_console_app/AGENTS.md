@@ -17,6 +17,7 @@ The Reflex API is available at `_REFLEX-PATH_/include`.
 - If the symbol name is uncertain, use `reflex doc list <query>` to search the documentation index.
 - After finding the documented API, confirm declarations and detailed type semantics in `_REFLEX-PATH_/include`, then check `_REFLEX-PATH_/src/reflex_ext/` and `_REFLEX-PATH_/examples/` for established usage patterns.
 - !IMPORTANT: The `reflex doc` command stores its selected codebase and tree location in the user's preferences. For consistent results, pass `--root <codebase>` (normally `--root cpp`) with all queries. This overrides the stored codebase and location.
+- Use the main `cpp` codebase for framework APIs and guides. The `glx` codebase lists the style properties each GLX layer accepts and their types. For example, run `reflex doc info Border --root glx`.
 
 ## Namespace Overview
 
@@ -41,6 +42,11 @@ The Reflex API is available at `_REFLEX-PATH_/include`.
 - `New<T>(...)` returns `Unretained<T>`; `Make<T>(...)` returns `Retained<T>`. If `New` cannot deduce an untyped argument such as `{}`, use `REFLEX_CREATE(TYPE, ...)`.
 - Use `Ref<T>` and `ConstRef<T>` for non-owning, non-null references to values which are not `Object`s. `TRef<T>` is legacy and semantically unclassified.
 - `Reflex::Detail::WeakRef<T>` is primarily an internal lifecycle tool; application code should normally use `Reference<T>` instead.
+
+## UI Development
+
+- Before building a UI, read the GLX skill in `_REFLEX-PATH_/documentation/glx_skill.md`. It points you to the relevant guides for layout, styling, widgets, events and animation.
+- Look in `_REFLEX-PATH_/examples/` for a similar UI. Read the C++ code alongside its `.glx` stylesheet to see how the controls and styles work together.
 
 ## Common Mistakes
 

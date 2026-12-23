@@ -75,6 +75,8 @@ namespace ReflexCLI
 
 			extern const Reflex::File::EmbeddedResource serve_local_py;
 
+			extern const Reflex::File::EmbeddedResource styles_css;
+
 			extern const Reflex::File::EmbeddedResource viewport_js;
 
 		}

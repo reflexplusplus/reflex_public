@@ -130,8 +130,6 @@ GlobalImpl::GlobalImpl(CString::View vendor, CString::View product, WString::Vie
 			if (self.m_prefs_monitor.Poll())
 			{
 				self.CommitPreferences();
-
-				self.m_prefs_monitor.Poll();
 			}
 			#endif
 		}
@@ -144,7 +142,7 @@ GlobalImpl::GlobalImpl(CString::View vendor, CString::View product, WString::Vie
 
 	auto auto_quit = Data::GetFloat32(args, "auto-quit", ToFloat32(Data::GetInt32(args, "auto-quit")));
 
-	if (auto_quit > 0)
+	if (auto_quit > 0.0f)
 	{
 		SetAbstractProperty(*this, "auto-quit", Async::CreatePeriodicClock(auto_quit, []()
 		{
@@ -242,6 +240,10 @@ GlobalImpl::~GlobalImpl()
 void GlobalImpl::CommitPreferences()
 {
 	prefs->Save(Detail::MakeProductPath(System::kPathUserData, vendor, product, Detail::kPrefsFilename));
+
+#if !defined(REFLEX_BOOTSTRAP_TYPE_CONSOLE_APP) && (REFLEX_DEBUG || defined(REFLEX_ARCH_WEBASM))
+	m_prefs_monitor.Poll();	//consume changes made by store listeners
+#endif
 }
 
 typedef Reflex::The <GlobalImpl> TheGlobal;

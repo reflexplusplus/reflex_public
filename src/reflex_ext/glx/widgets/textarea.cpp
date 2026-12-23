@@ -20,6 +20,11 @@ struct TextAreaContent : public GLX::Object
 		SetProperty(textid, New<Text>(multi_line));
 
 		SetFlow(*this, FlowFlags(multi_line));
+
+#if defined(REFLEX_ARCH_WEBASM)
+		// Request the keyboard before pointer release so iOS can open it during the tap.
+		if (!multi_line && IsMobile()) IgnoreGestures(*this, false);
+#endif
 	}
 
 	bool OnEvent(GLX::Object & src, Event & e) override
@@ -79,6 +84,26 @@ Reflex::GLX::TextArea::TextArea(System::VirtualKeyboardInputType input_type, Key
 	EnableAutoFit(*this, false, !multi_line);
 
 	InvertScrollAxis(!multi_line);
+}
+
+bool Reflex::GLX::TextArea::OnEvent(Object & src, Event & e)
+{
+	if (e.id == kFocus && &src == this && Data::GetBool(GetContent(), K32("finishing_edit")))
+	{
+		return true;
+	}
+
+	if (e.id == kKeyDown && GetKeyCode(e) == kKeyCodeEnter)
+	{
+		// Repeats still target whichever object had focus on the initial press.
+		if (&src == this || Core::desktop->GetFocus() == *this)
+		{
+			if (!Data::GetBool(e, "repeat")) GetContent()->Focus();
+			return true;
+		}
+	}
+
+	return ScrollArea::OnEvent(src, e);
 }
 
 void Reflex::GLX::TextArea::SetEditable(bool editable)

@@ -59,6 +59,8 @@ namespace Reflex::GLX
 
 	[[nodiscard]] Unretained <Animation> CreateMaxBoundsAnimation(Key32 bounds_id, bool yaxis, Float from, Float to);
 
+	[[nodiscard]] Unretained <Animation> CreateScaleAnimation(Key32 scale_id, Float from, Float to);
+
 	[[nodiscard]] Unretained <Animation> CreateLogarithmicAnimation(Float from, Float to, const Function <void(Object & target, Float x)> & callback, Float decay_factor = 0.005f);
 
 
@@ -82,8 +84,6 @@ namespace Reflex::GLX
 REFLEX_NS(Reflex::GLX::Detail)
 
 [[nodiscard]] Unretained <InterpolatedAnimation> CreatePropertyAnimation(Address property_adr, const ArrayView <Float32> & from, const ArrayView <Float32> & to);
-
-[[nodiscard, deprecated]] Unretained <Animation> CreateZoomAnimation(Key32 magnification_id, Float from, Float to);	//use PropertyAnimation and Scale layer
 
 REFLEX_END
 
