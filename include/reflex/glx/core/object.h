@@ -248,7 +248,7 @@ private:
 
 	void FastRefresh();
 
-	void RedrawRecursive(UInt8 flags);
+	void RedrawRecursive();
 
 
 

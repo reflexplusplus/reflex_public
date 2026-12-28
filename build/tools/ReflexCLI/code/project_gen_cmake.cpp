@@ -975,6 +975,45 @@ void WriteTarget(Data::Archive & output, const Project & project, const Target &
 
 	WritePkgConfigDependencies(output, cmake_target, platforms);
 
+	// Register stripping before even the post-build actions shared by all platforms.
+	for (auto platform : platforms)
+	{
+		auto kind = platform->GetPlatform();
+		if (output_type == kOutputType_static_library || kind == kBuildPlatformWindows) continue;
+		for (auto & config : platform->GetTargetConfigurations())
+		{
+			if (!config->GetBool(kStrip)) continue;
+			auto optimized = config->GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
+			auto debug_information = config->GetBool(kDebugInformation, !optimized);
+			auto binary = Join(L"$<TARGET_FILE:", ToWString(cmake_target), L">");
+			auto write_action = [&](WString::View name, WString::View command)
+			{
+				WriteCMakeInvocation(output, 2, "reflex_target_add_build_action", ToWString(cmake_target),
+					{ L"PHASE POST_BUILD", Join(L"NAME ", Value(name)), Join(L"CONFIG ", ToWString(config->GetName())), Join(L"COMMAND ", command) });
+			};
+			WriteLine(output, 1, Join("if(", kPlatformConditions[kind], ")"));
+			if (kind == kBuildPlatformLinux && !debug_information)
+				WriteCMakeTargetValues(output, 2, "target_link_options", cmake_target, "PRIVATE", { ConfigItem(*config, L"-Wl,--strip-all") });
+			else if (kind == kBuildPlatformLinux)
+			{
+				write_action(L"Export debug information", Join(L"\"${CMAKE_OBJCOPY}\" --only-keep-debug \"", binary, L"\" \"", binary, L".debug\""));
+				write_action(L"Strip symbols", Join(L"\"${CMAKE_OBJCOPY}\" --strip-all \"--add-gnu-debuglink=", binary, L".debug\" \"", binary, L"\""));
+			}
+			else
+			{
+				if (ShouldHideMacOSExports(*config))
+					WriteCMakeTargetValues(output, 2, "target_link_options", cmake_target, "PRIVATE", { ConfigItem(*config, L"-Wl,-no_exported_symbols") });
+				if (debug_information)
+				{
+					auto product = output_type == kOutputType_app ? Join(L"$<TARGET_BUNDLE_DIR:", ToWString(cmake_target), L">") : binary;
+					write_action(L"Generate dSYM", Join(L"/usr/bin/xcrun dsymutil \"", binary, L"\" -o \"", product, L".dSYM\""));
+				}
+				write_action(L"Strip symbols", Join(L"/usr/bin/xcrun strip -D -x \"", binary, L"\""));
+			}
+			WriteLine(output, 1, "endif()");
+		}
+	}
+
 	constexpr BuildPhase action_phases[] = { kBuildPhasePreBuild, kBuildPhasePostBuild };
 	Array<BuildActionDesc> common_actions[GetArraySize(action_phases)];
 	const TargetConfiguration * common_action_contexts[GetArraySize(action_phases)] = {};
@@ -1055,6 +1094,9 @@ void WriteTarget(Data::Archive & output, const Project & project, const Target &
 
 		if (auto xcode = IsXCode(platform->GetPlatform()))
 		{
+			// The ordered post-build commands above handle dSYM generation and stripping.
+			WriteTargetProperty(output, indentation, cmake_target, "XCODE_ATTRIBUTE_DEBUG_INFORMATION_FORMAT", { L"dwarf" });
+			WriteTargetProperty(output, indentation, cmake_target, "XCODE_ATTRIBUTE_STRIP_INSTALLED_PRODUCT", { L"NO" });
 			auto deployment_property = kXcodeMinimumVersionProperties[xcode.value];
 			auto arc_property = kXcodeArcProperties[xcode.value];
 			auto deployment_target = configurations.GetFirst()->GetNumber(MakeKey32(deployment_property));

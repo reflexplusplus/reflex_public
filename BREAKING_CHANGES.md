@@ -1,5 +1,39 @@
 # Breaking Changes
 
+## v0.14.0
+
+### GLX canvas redraw masks
+
+Canvas callbacks default to `kRedrawLocal`, covering changes to the canvas object's geometry and explicit redraw requests on that object. Pass `kRedrawAll` as the final argument to `SetCanvas()`, `SetColourCanvas()`, `SetColorCanvas()`, or `SetGraphicCanvas()` if the callback also depends on descendant redraws. Rebuild C++ callers against the changed signatures.
+
+Replace `kRedrawContentChanged` with `kRedrawChildrenChanged`, and replace `kRedrawSizeChanged`, `kRedrawScaleChanged`, and `kRedrawDensityChanged` with `kRedrawGeometryChanged`. ReflexVm requires the new constants. C++ keeps the old names as deprecated aliases.
+
+### Web runtime and WebAssembly startup
+
+Regenerate Web projects and deploy the runtime JavaScript and rebuilt WebAssembly together. The application worker now passes a UTF-8 deep-link pointer and byte length as the third and fourth arguments to `reflexStartApplication`. Update any custom worker or startup shim that calls this export.
+
+### ChangeCount monitors
+
+Replace `ChangeCount<MT, LEGACY>` with `ChangeCount<MT>`. Use `State` for single-threaded access and `StateMt` for an atomic counter.
+
+If you used `LEGACY = false` (the previous default, including `State` and `StateMt`), **call `Poll()` immediately after each `Connect()` and discard the result** to preserve the previous behaviour. Do the same after constructing a monitor from a state. The first `Poll()` now returns true even when reconnecting to the same state. Copy-constructing a monitor also makes its first `Poll()` return true.
+
+If you want the initial update, you can remove any `Invalidate()` used solely to request it.
+
+### GLX text edits commit on focus loss
+
+Remove `require_enter` from styles and code. GLX commits the field's text on focus loss. If the application should apply the value only on explicit submission, move that action into a `GLX::kComplete` handler:
+
+```cpp
+GLX::BindEventVoid(editor, GLX::kComplete, submit);
+```
+
+Have `submit` read and validate the editor's current text before applying it. Use the same callback for an Apply or OK button. A single-line editor emits `kComplete` on Enter, a multiline editor emits it on Ctrl+Enter, and a virtual keyboard emits it on completion. Focus loss alone does not emit `kComplete`. Escape still cancels an active single-line edit.
+
+### Release symbol handling
+
+Projects that inherit `common.cfg` now request debug information and stripping in Release builds. Regenerate projects, archive the matching debug symbols, and set `strip: false` on targets that require unstripped binaries. With stripping enabled, macOS app and console targets discard executable exports unless the target supplies an `exported_symbols` file. The `strip` setting does not apply to MSVC targets or static libraries.
+
 ## v0.12.1
 
 ### Web launcher styles and mobile text input

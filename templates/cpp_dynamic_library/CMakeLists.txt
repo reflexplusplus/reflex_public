@@ -7,7 +7,7 @@ endif()
 
 find_package(Reflex REQUIRED CONFIG PATHS "${REFLEX_DIR}/cmake" NO_DEFAULT_PATH)
 
-reflex_add_target(_PRODUCT-NAME-SYMBOL_ TYPE DYNAMIC_LIBRARY SOURCES code/library.cpp code/api.h)
+reflex_add_target(_PRODUCT-NAME-SYMBOL_ TYPE DYNAMIC_LIBRARY SOURCES code/entry.cpp code/api.cpp code/api.h)
 reflex_target_set_cpp_standard(_PRODUCT-NAME-SYMBOL_ cxx20)
 reflex_target_set_runtime_library(_PRODUCT-NAME-SYMBOL_ static DEBUG_CONFIGS Debug)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")

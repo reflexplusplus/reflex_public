@@ -711,12 +711,24 @@
 57:
 {
 	Path: ["TargetProperties", "debug_information"];
-	@WString Description: "#p Boolean controlling linker debug information. When omitted, it defaults to enabled for unoptimized configurations.
+	@WString Description: "#p Generate debugging information for source-level debugging and crash reports. The common.cfg template enables this in both Debug and Release. Without a configured value, the generator enables it for unoptimized builds only.
 
-#h2 Native generator mappings
+#h2 Interaction with strip
 <list>
-#p MSVC: Link GenerateDebugInformation for non-static-library targets.
-#p Xcode: GCC_GENERATE_DEBUGGING_SYMBOLS; enabled values also set DEBUG_INFORMATION_FORMAT = dwarf-with-dsym.
+#p debug_information: true, strip: false (Debug). Keep ordinary symbols and use the platform's native debugging format.
+#p debug_information: true, strip: true (Release). Save the debugging information separately before stripping the distributed binary. Archive the matching symbols for every build you ship.
+#p debug_information: false, strip: false. Omit source-level debug information and retain ordinary symbols.
+#p debug_information: false, strip: true. Strip the binary without saving debug information.
+</list>
+
+#h2 Where to find debug information
+<list>
+#p macOS and iOS use DWARF in the build's object files when unstripped. With strip enabled, Xcode generates a matching .dSYM before stripping and user post_build steps.
+#p Windows uses an external PDB for executables and DLLs with either strip setting.
+#p Linux keeps DWARF in the unstripped binary. With strip enabled, the generator saves a sibling .debug file and adds a GNU debug link to the binary.
+#p Android keeps symbols in the native library when unstripped. With strip enabled, Gradle extracts FULL native debug symbols during packaging.
+#p Web keeps DWARF in the module when unstripped. With strip enabled, the unstripped module stays in the build's intermediate directory.
+#p Static libraries ignore strip. Build them with debug_information enabled to include their source information in the final program's symbols.
 </list>";
 };
 
@@ -731,6 +743,14 @@
 #p MSVC: contributes to the LinkIncremental decision.
 #p Xcode: DEAD_CODE_STRIPPING.
 </list>";
+};
+
+91:
+{
+	Path: ["TargetProperties", "strip"];
+	@WString Description: "#p Remove unnecessary symbols from linked binaries. Defaults to false unless inherited. The common.cfg template enables this for Release. Static libraries and MSVC targets ignore this setting.
+
+#p With debug_information enabled, the generator preserves debugging information separately. See debug_information for the platform formats. macOS and iOS run /usr/bin/xcrun strip -D -x on the executable before user post_build actions, preserving the exports selected by the linker. With strip enabled, macOS app and console targets without exported_symbols link with -no_exported_symbols. Specify an exported_symbols file for executable symbols that must remain available by name. This setting does not control dead_strip or rtti.";
 };
 
 59:

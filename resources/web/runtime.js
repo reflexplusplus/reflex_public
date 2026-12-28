@@ -1,11 +1,11 @@
 // Page-side loader. Reflex application execution takes place in the worker.
 const PAGE_BYTES = 65536;
-import { createMIDIManager } from "./midi.js?r8-dev";
-import { createThreadManager } from "./threads.js?r8-dev";
-import { attachInput } from "./input.js?r8-dev";
-import { createKeyboard } from "./keyboard.js?r8-dev";
-import { createIOManager } from "./io.js?r8-dev";
-import { createSecretStorageManager } from "./secret-storage.js?r8-dev";
+import { createMIDIManager } from "./midi.js?r9";
+import { createThreadManager } from "./threads.js?r9";
+import { attachInput } from "./input.js?r9";
+import { createKeyboard } from "./keyboard.js?r9";
+import { createIOManager } from "./io.js?r9";
+import { createSecretStorageManager } from "./secret-storage.js?r9";
 
 function workerError(message) {
     const error = new Error(message);
@@ -67,7 +67,7 @@ async function downloadModule(response, onProgress) {
     return bytes.buffer;
 }
 
-export async function startReflex({ moduleUrl, canvas, initialBytes, maximumBytes, commandLine = [], onError = console.error, onProgress, importsUrl, importsPort,
+export async function startReflex({ moduleUrl, canvas, initialBytes, maximumBytes, commandLine = [], deepLink = "", onError = console.error, onProgress, importsUrl, importsPort,
     getScreenSize = () => ({ width: window.innerWidth, height: window.innerHeight }) }) {
     if (!globalThis.crossOriginIsolated)
         throw new Error("Reflex shared memory requires cross-origin isolation (COOP/COEP)");
@@ -91,7 +91,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     const midiSupported = exports.has("reflexMidiPorts") && exports.has("reflexMidiInput");
     const memory = new WebAssembly.Memory({ initial, maximum, shared: true });
     const timeOrigin = performance.timeOrigin + performance.now();
-    const worker = new Worker(new URL("./application-worker.js?r8-dev", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./application-worker.js?r9", import.meta.url), { type: "module" });
     const keyboard = createKeyboard(canvas, worker);
     const windows = new Map();
     const windowListeners = new Set();
@@ -132,17 +132,33 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
         if (!["http:", "https:"].includes(url.protocol)) return false;
         if (sharing) return true;
 
+        const copyURL = () =>
+        {
+            if (!navigator.clipboard?.writeText) return false;
+            navigator.clipboard.writeText(url.href)
+                .catch(error => console.warn("Clipboard write failed", error));
+            return true;
+        };
         const payload = { url: url.href };
         if (data.text) payload.text = data.text;
-        if (typeof navigator.share !== "function" || (navigator.canShare && !navigator.canShare(payload))) return false;
-        if (navigator.userActivation?.isActive === false) return false;
+        if (typeof navigator.share !== "function" || navigator.userActivation?.isActive === false)
+            return copyURL();
 
         // Invoke share on the page while the original gesture is still active.
-        const share = navigator.share(payload);
+        let share;
+        try
+        {
+            if (navigator.canShare && !navigator.canShare(payload)) return copyURL();
+            share = navigator.share(payload);
+        }
+        catch (error)
+        {
+            return error.name === "AbortError" || copyURL();
+        }
         sharing = true;
         share.catch(error =>
         {
-            if (!failure && error.name !== "AbortError") openURL(url);
+            if (!failure && error.name !== "AbortError") copyURL();
         }).finally(() => { sharing = false; });
         return true;
     };
@@ -264,7 +280,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
     }
     const initializeAudio = async () =>
     {
-        await audioContext.audioWorklet.addModule(new URL("./audio-worklet.js?r8-dev", import.meta.url));
+        await audioContext.audioWorklet.addModule(new URL("./audio-worklet.js?r9", import.meta.url));
         if (failure) throw failure;
         const pointer = await new Promise((resolve, reject) =>
         {
@@ -342,7 +358,7 @@ export async function startReflex({ moduleUrl, canvas, initialBytes, maximumByte
             rejectStartup = reject;
             const transfer = importsPort ? [offscreen, importsPort] : [offscreen];
             screenSize = logicalScreenSize(getScreenSize());
-            io.connect(worker, { type: "start", module, memory, canvas: offscreen, screenSize, systemID, timeOrigin, commandLine,
+            io.connect(worker, { type: "start", module, memory, canvas: offscreen, screenSize, systemID, timeOrigin, commandLine, deepLink,
                 coarsePointer: matchMedia("(pointer: coarse)").matches,
                 importsUrl: applicationImportsUrl, pagePort: importsPort }, transfer);
         });

@@ -30,6 +30,12 @@ are passed to `OnStart` in array order. For example, add
 `commandLine` passes an empty argument list. To forward URL query parameters,
 parse them in your launcher and pass the resulting arguments as `commandLine`.
 
+Pass an optional `deepLink` string independently of `commandLine`, for example
+`deepLink: window.location.href`. Register `Bootstrap::global->CreateDeepLinkListener(...)`
+during application instance construction and retain the listener. The runtime
+delivers the full URL without parsing it after instance construction and before
+opening the editor. An omitted or empty string dispatches no link.
+
 Use `reflex generate web` and `reflex build web` with Clang/LLVM helpers.
 If changing the generator/templates, rebuild ReflexCLI and its embedded resources
 before regenerating projects. See [generated-project notes](../../build/tools/ReflexCLI/resources/project_generator/web_templates/README.md).

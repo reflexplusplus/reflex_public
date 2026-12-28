@@ -50,6 +50,7 @@ namespace ReflexCLI::ProjectGen
 	constexpr CString::View kRuntimeLibrary = "runtime_library";
 	constexpr CString::View kDebugInformation = "debug_information";
 	constexpr CString::View kDeadStrip = "dead_strip";
+	constexpr CString::View kStrip = "strip";
 	constexpr CString::View kExportedSymbols = "exported_symbols";
 	constexpr CString::View kMacOSBuildAllArchitectures = "build_all_architectures";
 	constexpr CString::View kWindowsSdk = "sdk";

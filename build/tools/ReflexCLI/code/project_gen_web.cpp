@@ -140,7 +140,10 @@ CString Configuration(const Target & target, const TargetConfiguration & config,
 		if (!dependency->IsLibrary()) dependencies.Push(Dependency(*dependency, config.GetName()));
 	if (type != kOutputType_static_library)
 		for (auto & dependency : GetLinkDependencies(target, kBuildPlatformWeb)) libraries.Push(Dependency(*dependency, config.GetName()));
+	auto optimized = config.GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
 	return Join("{\"configuration\":", JsonString(config.GetName()), ",\"name\":", JsonString(target.GetName()),
+		",\"strip\":", config.GetBool(kStrip) ? "true" : "false",
+		",\"debug_information\":", config.GetBool(kDebugInformation, !optimized) ? "true" : "false",
 		",\"cwd\":", JsonString(EncodeUTF8(target.project->GetRoot())), ",\"static\":", type == kOutputType_static_library ? "true" : "false",
 		",\"product\":", JsonString(Product(target, config)), ",\"launcher\":", JsonString(EncodeUTF8(launcher)), ",\"sources\":", JsonStringArray(sources), ",\"flags\":", JsonStringArray(flags),
 		",\"libraries\":", JsonStringArray(libraries), ",\"dependencies\":", JsonStringArray(dependencies), ",\"pre\":", Actions(target, config, kBuildPhasePreBuild),

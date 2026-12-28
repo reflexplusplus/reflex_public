@@ -212,6 +212,8 @@ void WriteCompileSettings(XmlWriter & xml, const Context & context, const Target
 	xml.Element("WarningLevel", kWarningLevelOptions[warning_level]);
 	xml.WriteBoolElement("MultiProcessorCompilation", true);
 	xml.Element("Optimization", kOptimizationOptions[optimization]);
+	auto debug_format = config.GetProductType() == kOutputType_static_library ? "OldStyle" : "ProgramDatabase";
+	xml.Element("DebugInformationFormat", config.GetBool(kDebugInformation, optimization == kOptimization_none) ? debug_format : "None");
 	xml.WriteBoolElement("FunctionLevelLinking", config.GetBool(kDeadStrip, optimization != kOptimization_none), {});
 	xml.Element("RuntimeLibrary", kRuntimeLibraryOptions[runtime_library][optimization == kOptimization_none]);
 	xml.Element("FloatingPointModel", kFloatingPointOptions[floating_point]);

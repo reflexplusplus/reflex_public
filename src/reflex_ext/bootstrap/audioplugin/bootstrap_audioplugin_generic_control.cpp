@@ -145,13 +145,16 @@ Reflex::Bootstrap::GenericControl::GenericControl()
 void Reflex::Bootstrap::GenericControl::SetLabel(const WString::View & label)
 {
 	GLX::SetText(*this, *Cast<ControlCompiledStyle>(m_cstyle)->remap_view.Search(label, &label), K32("label"));
-
-	Accommodate();
 }
 
 void Reflex::Bootstrap::GenericControl::SetValueText(const WString::View & value)
 {
-	m_value->SetValue(value);
+	if (m_value->GetView() != value)
+	{
+		m_value->SetValue(value);
+
+		m_content->Accommodate();
+	}
 }
 
 void Reflex::Bootstrap::GenericControl::ClearWidget()

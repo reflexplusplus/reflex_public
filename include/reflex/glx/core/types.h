@@ -6,12 +6,17 @@ REFLEX_NS(Reflex::GLX)
 
 enum RedrawFlags : UInt8
 {
-	kRedrawContentChanged = 1 << 0,	//general redraw, without a more specific content reason
-	kRedrawSizeChanged = 1 << 1,
-	kRedrawScaleChanged = 1 << 2,
-	kRedrawDensityChanged = 1 << 3,
-	kRedrawAll = kRedrawContentChanged | kRedrawSizeChanged | kRedrawScaleChanged | kRedrawDensityChanged,
+	kRedrawChildrenChanged = 1 << 0,
+	kRedrawGeometryChanged = 1 << 1,	//local layout request, scale or density change
+	kRedrawRequested = 1 << 2,	//Redraw() called on this object
+	kRedrawLocal = kRedrawGeometryChanged | kRedrawRequested,
+	kRedrawAll = kRedrawLocal | kRedrawChildrenChanged,
 };
+
+[[deprecated("use kRedrawChildrenChanged")]] constexpr RedrawFlags kRedrawContentChanged = kRedrawChildrenChanged;
+[[deprecated("use kRedrawGeometryChanged")]] constexpr RedrawFlags kRedrawSizeChanged = kRedrawGeometryChanged;
+[[deprecated("use kRedrawGeometryChanged")]] constexpr RedrawFlags kRedrawScaleChanged = kRedrawGeometryChanged;
+[[deprecated("use kRedrawGeometryChanged")]] constexpr RedrawFlags kRedrawDensityChanged = kRedrawGeometryChanged;
 
 REFLEX_END
 

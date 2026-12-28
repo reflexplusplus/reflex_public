@@ -136,8 +136,8 @@ directly from its versioned URL and load an application module if the launcher
 supplies `importsUrl`.
 The local server serves static files and does not execute PHP.
 
-Set `LLVM_ROOT` to an LLVM installation containing `clang++`, `wasm-ld` and
-`llvm-ar`, and `WASI_SYSROOT` to the threaded WASI SDK sysroot. Matching
+Set `LLVM_ROOT` to an LLVM installation containing `clang++`, `wasm-ld`,
+`llvm-objcopy` and `llvm-ar`, and `WASI_SYSROOT` to the threaded WASI SDK sysroot. Matching
 compiler-builtins must be installed in Clang's target runtime directory. The
 Windows defaults match the WebAssembly prototype: LLVM 23.1.1 and WASI SDK 34's
 sysroot under `%LOCALAPPDATA%/Programs/`. Other hosts require a configured
@@ -213,4 +213,4 @@ are disposable. The CLI resource XML embeds these templates; regenerate CLI
 resources through the normal resource build rather than editing generated C++.
 # Release stripping
 
-Web app links for the `Release` configuration use `--strip-all` to remove optional symbol/debug metadata. Debug retains metadata. Required Wasm imports and exports remain available, but Release browser stack traces generally show function indices instead of C++ names. HTTP compression can further reduce transfer size.
+With `strip: true` and `debug_information: true` (the Release defaults), the builder keeps the unstripped module in `intermediate/` and uses `llvm-objcopy` to strip the published copy. With debug information disabled, stripping happens at link time. Debug keeps symbols by default. Required Wasm imports and exports remain available, but stripped browser stack traces generally show function indices instead of C++ names.

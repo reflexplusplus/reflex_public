@@ -61,7 +61,7 @@ public:
 	void Rebuild();
 
 
-	AlreadyRetained <Object> GetItem(UInt idx);	//will return NULL if out of currently visible objects
+	AlreadyRetained <Object> GetItem(UInt idx);	//return Object::null if idx outside visible objects
 
 
 

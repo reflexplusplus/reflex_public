@@ -239,46 +239,40 @@ Regenerate after changing the identity as well. Remove any equivalent local
 post-build signing steps when adopting the shared template to avoid signing
 the same bundle twice.
 
-## Stripping macOS release symbols
+## Stripping release symbols
 
-`dead_strip: true` removes unused code at link time. It does not remove the
-remaining local symbol names. There is currently no dedicated cfg property for
-symbol stripping; use an ordered Release `post_build` step:
+`common.cfg` enables debug information in both Debug and Release. Debug keeps
+ordinary symbols. Release saves debugging information separately and strips
+the distributed binary.
 
 ```text
-@macos:
+@Configuration Release:
 {
-    @Configuration Release:
-    {
-        @BuildStep post_build:
-        [
-            {
-                name: "Strip symbols";
-                inputs: "$(OutputDirectory)/$(OutputName)";
-                command: ["strip", "-S", "-x", "$(OutputDirectory)/$(OutputName)"];
-            }
-            // Put signing, verification, and installation steps after this.
-        ];
-    };
+    debug_information: true;
+    optimization: full;
+    dead_strip: true;
+    strip: true;
 };
 ```
 
-This example targets a console executable. For an app or plugin bundle, strip
-its Mach-O executable inside the bundle, rather than the bundle directory.
-`-S -x` removes debugging and local symbols while preserving global symbols.
-Stripping changes the executable and invalidates any existing signature, so
-the order must be build, strip, sign, verify, package, and notarize.
+`debug_information` controls debug information generation. `dead_strip` removes
+unused code and data. `strip` removes symbols from the linked binary and leaves
+RTTI settings unchanged. Static libraries and MSVC targets ignore `strip`.
 
-Build steps accumulate across inherited scopes; declaring a Release list does
-not replace an inherited list. Keep stripping and signing in the same ordered
-list, or arrange inherited steps so stripping happens first. In particular, do
-not append stripping after the shared `macos_release_codesign` template's steps.
+On macOS and iOS, Xcode and generated CMake projects run
+`/usr/bin/xcrun strip -D -x` on the executable inside the bundle or on the
+standalone binary. With `strip: true`, macOS app and console targets without
+`exported_symbols` also link with `-no_exported_symbols`. Set `exported_symbols`
+to a list file if other code looks up executable symbols by name. Plugins and
+dynamic libraries keep their existing export rules. Stripping runs before user
+`post_build` steps, including signing. Remove any redundant strip step when
+enabling the property. With `debug_information: true`, the generator arranges
+for the dSYM to be created first.
 
-Regenerate with `reflex generate macos` (or `reflex generate cmake` for CMake)
-after editing the cfg. Then run `reflex build macos release`, or build the
-generated CMake project directly. ReflexCLI's macOS Release cfg and checked-in
-CMake bootstrap project both strip symbols before signing and installation;
-Debug builds retain their symbols.
+Archive symbols from the exact build you distribute. Keep the Apple `.dSYM`,
+Windows `.pdb`, Linux `.debug`, Android native debug symbols, or the unstripped
+WebAssembly module from the intermediate directory. Set `debug_information`
+to `false` to skip generating debug information while still stripping the binary.
 
 ## Property reference
 

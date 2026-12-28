@@ -150,6 +150,7 @@ void AbstractResourcesView::Select(File::ResourcePool & resourcepool)
 	m_presourcepool = &resourcepool;
 
 	m_resourcepool_monitor.Connect(resourcepool);
+	m_resourcepool_monitor.Poll();
 
 	Update();
 }

@@ -1,5 +1,5 @@
-import { createImports, loadApplicationImports } from "./worker-imports.js?r8-dev";
-import { createGLImports } from "./gl.js?r8-dev";
+import { createImports, loadApplicationImports } from "./worker-imports.js?r9";
+import { createGLImports } from "./gl.js?r9";
 
 let instance;
 let started = false;
@@ -181,8 +181,9 @@ async function startApplication(data) {
         requireFunction(exports, "reflexSetPixelDensity")(screenSize.density);
         const encoder = new TextEncoder();
         const argumentsUTF8 = data.commandLine.map(argument => encoder.encode(argument));
+        const deepLink = encoder.encode(data.deepLink);
         const tableSize = argumentsUTF8.length * 8;
-        const argumentsSize = tableSize + argumentsUTF8.reduce((size, argument) => size + argument.byteLength, 0);
+        const argumentsSize = tableSize + deepLink.byteLength + argumentsUTF8.reduce((size, argument) => size + argument.byteLength, 0);
         const argumentsPointer = argumentsSize ? requireFunction(exports, "malloc")(argumentsSize) : 0;
         if (argumentsSize && !argumentsPointer) throw new Error("Command-line argument allocation failed");
         try
@@ -198,7 +199,8 @@ async function startApplication(data) {
                 bytes.set(argumentsUTF8[index], offset);
                 offset += argumentsUTF8[index].byteLength;
             }
-            start(argumentsPointer, argumentsUTF8.length);
+            bytes.set(deepLink, offset);
+            start(argumentsPointer, argumentsUTF8.length, argumentsPointer + offset, deepLink.byteLength);
         }
         finally
         {

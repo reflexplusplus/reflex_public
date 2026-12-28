@@ -771,6 +771,21 @@
 	Namespace: "";
 };
 
+106:
+{
+	@UInt64 ParentID: 16271470376691700997;
+
+	@UInt64 Symbol: 1180383971667599385;
+
+	@UInt64 TypeID: 16664858371341423877;
+
+	Name: "strip";
+
+	Category: "member";
+
+	Namespace: "";
+};
+
 51:
 {
 	@UInt64 ParentID: 16271470376691700997;

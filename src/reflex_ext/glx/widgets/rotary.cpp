@@ -180,7 +180,7 @@ bool Reflex::GLX::RotarySlider::SetValue(Float value)
 
 	if (SetFiltered(m_value->value, ClipValue(value, range)))
 	{
-		Accommodate();	//for image case
+		Realign();
 
 		Update();
 

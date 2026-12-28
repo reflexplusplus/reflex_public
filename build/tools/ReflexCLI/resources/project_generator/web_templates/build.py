@@ -261,8 +261,9 @@ def main():
                        "-Wl,--allow-undefined-file=" + allowlist.as_posix(),
                        "-Wl,-z,stack-size=4194304,--export=malloc,--export=free,--export=__wasm_call_ctors,--import-memory",
                        f"-Wl,--max-memory={WASM32_MEMORY_CEILING_BYTES}", "-o", linked_product]
-            if args.configuration.casefold() == "release":
-                command.append("-Wl,--strip-all")
+            if not target["debug_information"]:
+                # The prebuilt WASI libraries can contribute DWARF even without -g.
+                command.append("-Wl,--strip-all" if target["strip"] else "-Wl,--strip-debug")
         stamp = intermediate / "link.json"
         signature = json.dumps([RSP_FORMAT_VERSION, [argument_text(arg) for arg in command]])
         relink = args.rebuild or changed or not linked_product.exists() or not stamp.exists()
@@ -281,6 +282,12 @@ def main():
             run_llvm(command, target["cwd"], intermediate / "link.rsp")
             stamp.write_text(signature, encoding="utf-8")
         if not target["static"]:
+            if target["strip"] and target["debug_information"]:
+                # Keep the unstripped module outside the published web folder.
+                stripped = intermediate / ("stripped-" + product.name)
+                if relink or not stripped.exists() or stripped.stat().st_mtime_ns < linked_product.stat().st_mtime_ns:
+                    run([tool("llvm-objcopy"), "--strip-all", linked_product, stripped], target["cwd"])
+                linked_product = stripped
             package(target, reflex, build_timestamp, linked_product)
         actions(target["post"])
         active.remove(key)

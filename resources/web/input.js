@@ -1,6 +1,6 @@
 // Decisions about browser defaults stay in this main-thread handler. Reflex
 // receives input asynchronously on its application worker, as on Android.
-import { attachTouchInput } from "./touch.js?r8-dev";
+import { attachTouchInput } from "./touch.js?r9";
 
 export function attachInput(canvas, worker, timeOrigin, keyboard) {
     const removals = [];

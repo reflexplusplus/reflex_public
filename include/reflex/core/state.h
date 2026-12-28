@@ -11,7 +11,7 @@
 namespace Reflex
 {
 
-	template <bool MT, bool LEGACY = false> class ChangeCount;
+	template <bool MT> class ChangeCount;
 
 	
 	using State = ChangeCount <false>;
@@ -26,7 +26,7 @@ namespace Reflex
 //
 //ChangeCount
 
-template <bool MT, bool LEGACY>
+template <bool MT>
 class Reflex::ChangeCount
 {
 public:
@@ -79,8 +79,8 @@ private:
 //
 //ChangeCount::Monitor
 
-template <bool MT, bool LEGACY>
-class Reflex::ChangeCount<MT,LEGACY>::Monitor
+template <bool MT>
+class Reflex::ChangeCount<MT>::Monitor
 {
 public:
 
@@ -96,7 +96,7 @@ public:
 
 	//setup
 
-	void Connect(const ChangeCount & state);
+	void Connect(const ChangeCount & state);	//first Poll returns true
 
 	void Disconnect();
 
@@ -129,12 +129,12 @@ private:
 //
 //impl
 
-template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::ChangeCount<MT,LEGACY>::ChangeCount()
+template <bool MT> REFLEX_INLINE Reflex::ChangeCount<MT>::ChangeCount()
 	: m_count(0)
 {
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::UInt32 Reflex::ChangeCount<MT,LEGACY>::GetCurrentCount() const
+template <bool MT> REFLEX_INLINE Reflex::UInt32 Reflex::ChangeCount<MT>::GetCurrentCount() const
 {
 	if constexpr (MT)
 	{
@@ -146,7 +146,7 @@ template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::UInt32 Reflex::ChangeCount
 	}
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY>::Notify()
+template <bool MT> REFLEX_INLINE void Reflex::ChangeCount<MT>::Notify()
 {
 	if constexpr (MT)
 	{
@@ -158,14 +158,14 @@ template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY
 	}
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::ChangeCount<MT,LEGACY>::Monitor::Monitor()
+template <bool MT> REFLEX_INLINE Reflex::ChangeCount<MT>::Monitor::Monitor()
 	: m_count(0)
 	, m_count_disconnected(0)
 	, m_state_counter(&m_count_disconnected)
 {
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::ChangeCount<MT,LEGACY>::Monitor::Monitor(const ChangeCount & state)
+template <bool MT> REFLEX_INLINE Reflex::ChangeCount<MT>::Monitor::Monitor(const ChangeCount & state)
 	: m_count(0)
 	, m_count_disconnected(0)
 	, m_state_counter(&m_count_disconnected)
@@ -173,38 +173,24 @@ template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::ChangeCount<MT,LEGACY>::Mo
 	Connect(state);
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE Reflex::ChangeCount<MT,LEGACY>::Monitor::Monitor(const Monitor & monitor)
+template <bool MT> REFLEX_INLINE Reflex::ChangeCount<MT>::Monitor::Monitor(const Monitor & monitor)
 	: m_count(0)
 	, m_count_disconnected(0)
 	, m_state_counter(&m_count_disconnected)
 {
-	m_state_counter = monitor.m_state_counter;
+	if (monitor.Connected()) m_state_counter = monitor.m_state_counter;
 
-	if constexpr (LEGACY)
-	{
-		Invalidate();
-	}
-	else
-	{
-		m_count = monitor.m_count;
-	}
+	Invalidate();
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY>::Monitor::Connect(const ChangeCount & state)
+template <bool MT> REFLEX_INLINE void Reflex::ChangeCount<MT>::Monitor::Connect(const ChangeCount & state)
 {
 	m_state_counter = &state.m_count;
 
-	if constexpr (LEGACY)
-	{
-		Invalidate();
-	}
-	else
-	{
-		m_count = state.GetCurrentCount();
-	}
+	Invalidate();
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY>::Monitor::Invalidate()
+template <bool MT> REFLEX_INLINE void Reflex::ChangeCount<MT>::Monitor::Invalidate()
 {
 	if constexpr (MT)
 	{
@@ -216,7 +202,7 @@ template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY
 	}
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY>::Monitor::Disconnect()
+template <bool MT> REFLEX_INLINE void Reflex::ChangeCount<MT>::Monitor::Disconnect()
 {
 	if constexpr (MT)
 	{
@@ -230,12 +216,12 @@ template <bool MT, bool LEGACY> REFLEX_INLINE void Reflex::ChangeCount<MT,LEGACY
 	m_state_counter = &m_count_disconnected;
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE bool Reflex::ChangeCount<MT,LEGACY>::Monitor::Connected() const
+template <bool MT> REFLEX_INLINE bool Reflex::ChangeCount<MT>::Monitor::Connected() const
 {
 	return m_state_counter != &m_count_disconnected;
 }
 
-template <bool MT, bool LEGACY> REFLEX_INLINE bool Reflex::ChangeCount<MT,LEGACY>::Monitor::Poll() const
+template <bool MT> REFLEX_INLINE bool Reflex::ChangeCount<MT>::Monitor::Poll() const
 {
 	if constexpr (MT)
 	{

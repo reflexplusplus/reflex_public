@@ -670,6 +670,7 @@ struct FormatHolder
 		AddAppendableKeys(rules, kDependencies);
 		AddKnown<Data::BoolProperty>(rules, kDebugInformation);
 		AddKnown<Data::BoolProperty>(rules, kDeadStrip);
+		AddKnown<Data::BoolProperty>(rules, kStrip);
 		AddKnown<Data::CStringProperty>(rules, kCMakeIdentifier);
 		AddVariables(rules, kCMakeFindPackages);
 		AddCStringList(rules, kCMakeIncludes);
@@ -871,7 +872,7 @@ void ExportDocumentationSymbolsImpl(const WString & folder)
 		kPkgConfig, kLinuxIcon, kLinuxPackageId, kLinuxPackageMaintainer,
 		kLinuxPackageDescription, kLinuxDebPackage, kLinuxDebDependencies,
 		kWarningLevel, kOptimization, kFloatingPoint, kRuntimeLibrary,
-		kDebugInformation, kDeadStrip, kExportedSymbols,
+		kDebugInformation, kDeadStrip, kStrip, kExportedSymbols,
 		kMacOSBuildAllArchitectures, kWindowsSdk, kCMakeIdentifier,
 		kCMakeFindPackages, kCMakeIncludes, kCMakeVariables,
 		kXcodeFrameworkProperties[0], kXcodeArcProperties[0],

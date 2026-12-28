@@ -91,4 +91,5 @@ template <bool MT> inline Reflex::Bootstrap::View::View(ChangeCount <MT> & state
 	: View(session, chunk_id, chunk_version, stylesheet_path, resizable)
 {
 	m_monitor.Connect(state);
+	m_monitor.Poll();	//restoring the view requests the initial update
 }

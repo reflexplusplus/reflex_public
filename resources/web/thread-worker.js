@@ -1,4 +1,4 @@
-import { createImports, loadApplicationImports } from "./worker-imports.js?r8-dev";
+import { createImports, loadApplicationImports } from "./worker-imports.js?r9";
 
 let instance;
 let assertionMessage;

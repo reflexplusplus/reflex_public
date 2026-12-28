@@ -17,6 +17,7 @@ namespace ReflexCLI::ProjectGen
 	}
 
 	WString GetProjectFolder(const Project & project, BuildPlatform platform);
+	bool ShouldHideMacOSExports(const TargetConfiguration & config);	// Xcode and CMake
 	Pair<WString> GetLinuxDesktopPaths(const TargetConfiguration & config);	//script, generated launcher
 	Array<WString> GetLinuxDesktopStageCommand(const TargetConfiguration & config);
 	bool GenerateLinuxDesktopFiles(const TargetConfiguration & config);

@@ -407,6 +407,20 @@ Data::Archive AppGradle(const Target & target, CString::View package_id, const T
 	write_signing("release", "Release", release);
 
 	Data::Archive build_actions;
+	auto symbol_level = [&](CString::View build_type, const TargetConfiguration & config)
+	{
+		if (!config.GetBool(kStrip))
+		{
+			Data::WriteLine(build_actions, Join("androidComponents.onVariants(androidComponents.selector().withBuildType('", build_type, "')) { variant ->"));
+			WriteLine(build_actions, 1, Join("variant.packaging.jniLibs.keepDebugSymbols.add('**/lib", Symbol(target.GetName()), ".so')"));
+			Data::WriteLine(build_actions, "}");
+			return L"none";
+		}
+		auto optimized = config.GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
+		return config.GetBool(kDebugInformation, !optimized) ? L"full" : L"none";
+	};
+	auto debug_symbols = symbol_level("debug", debug);
+	auto release_symbols = symbol_level("release", release);
 	WriteBuildActions(build_actions, kDebug, debug);
 	WriteBuildActions(build_actions, kRelease, release);
 	Data::Archive artifact_outputs;
@@ -422,6 +436,8 @@ Data::Archive AppGradle(const Target & target, CString::View package_id, const T
 		{ "ANDROID_SDK", ToWString(SdkVersion(debug, kAndroidSdk, 37)) },
 		{ "ANDROID_MIN_SDK", ToWString(SdkVersion(debug, kAndroidMinSdk, 28)) },
 		{ "NATIVE_LIBRARY", ToWString(GradleQuote(Symbol(target.GetName()))) },
+		{ "DEBUG_SYMBOL_LEVEL", debug_symbols },
+		{ "RELEASE_SYMBOL_LEVEL", release_symbols },
 		{ "NATIVE_TARGETS", Join(L"[", GradleQuote(ToWString(target.GetName())), L": ", GradleQuote(ToWString(Symbol(target.GetName()))), L"]") },
 		{ "DEBUG_RUNTIME_LIBRARY", RuntimeLibraryName(debug.GetEnum<RuntimeLibrary>(kRuntimeLibrary, kRuntimeLibraryNames, kRuntimeLibrary_static)) },
 		{ "DEBUG_ABIS", AbiList(debug) },
@@ -499,6 +515,8 @@ Data::Archive CMakeConfiguration(const TargetConfiguration & config, CString::Vi
 	for (auto & path : FlattenPaths(*config.GetPaths(true, kIncludeDirectories))) include_directories.Push(CMakeQuote(Path(path)));
 	for (auto & define : config.GetDefinitions()) defines.Push(CMakeQuote(Variables(ToWString(define))));
 	for (auto option : GnuCompileOptions(config, false, true, false)) compile_options.Push(ToWString(option));
+	auto optimized = config.GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
+	if (!config.GetBool(kDebugInformation, !optimized)) compile_options.Push(L"-g0");
 	for (auto option : ClangFloatingPointOptions(config)) compile_options.Push(ToWString(option));
 	for (auto & option : config.GetStrings(kCompilerOptions)) compile_options.Push(CMakeQuote(Variables(ToWString(option))));
 	for (auto & dependency : GetLinkDependencies(*config.platform->target, kBuildPlatformAndroid))
@@ -555,7 +573,6 @@ Data::Archive CMakeConfiguration(const TargetConfiguration & config, CString::Vi
 			WriteCMakeInvocation(output, 1, "set_property", ToWString(Join("TARGET ", library, " PROPERTY ARCHIVE_OUTPUT_DIRECTORY")), { value });
 		}
 	}
-	auto optimized = config.GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
 	if (config.GetBool(kDebugInformation, !optimized)) WriteCMakeTargetValues(output, 1, "target_link_options", library, "PRIVATE", { L"-g" });
 	if (config.GetBool(kDeadStrip, optimized)) WriteCMakeTargetValues(output, 1, "target_link_options", library, "PRIVATE", { L"\"-Wl,--gc-sections\"" });
 	Data::WriteLine(output, "endif()");

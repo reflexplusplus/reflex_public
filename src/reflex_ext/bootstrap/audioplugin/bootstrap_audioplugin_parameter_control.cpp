@@ -226,8 +226,6 @@ void Reflex::Bootstrap::ParameterControl::OnClock(Float32)
 		}
 
 		SetValueText(m_adapter->to_string(m_state, m_index, value));
-
-		control->Accommodate();
 	}
 }
 

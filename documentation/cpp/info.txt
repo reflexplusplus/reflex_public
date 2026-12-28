@@ -4087,13 +4087,13 @@ See also Bootstrap::Detail::SetStyle.
 
 #p A Monitor is connected to a State and records the last observed change count. Calling Poll() reports whether the associated State has changed since the previous poll.
 
-#p Connecting a Monitor, either explicitly via Connect() or implicitly via the constructor, treats the Monitor as already up to date with the current State count. This does not force the next Poll() to return true.
+#p The first Poll() returns true after Connect(), even when reconnecting to the same State. Constructing a Monitor from a State or copying a Monitor also makes its first Poll() return true. Call Invalidate() to request another update without changing the State.
 
-#p If you want to connect and still force the next Poll() to return true, call Invalidate() after Connect().
+#p To observe only subsequent changes, consume the initial poll when connecting.
 
 <code>
 #p m_monitor.Connect(state);
-#p m_monitor.Invalidate();
+#p m_monitor.Poll();
 </code>
 
 #h2 Lifetime Management
@@ -6260,7 +6260,7 @@ See also Bootstrap::Detail::SetStyle.
 
 #p Each call to Notify() increments an internal change counter. Clients use State::Monitor instances to poll for changes since the last observation.
 
-#p Note that connecting a State::Monitor does not itself schedule a positive poll result. A newly connected monitor is treated as already synchronized with the current State count. If the next Poll() should return true immediately, call Invalidate() on the monitor after connecting it.
+#p The first Poll() after connecting a State::Monitor returns true. Subsequent polls return true when the State has changed or the monitor has been invalidated.
 ";
 
 	Path: ["Reflex", "State"];
@@ -12135,7 +12135,6 @@ See also Bootstrap::Detail::SetStyle.
 #p Outline::Outline(State & state)
 #p {
 #p 	m_monitor.Connect(state);
-#p 	m_monitor.Invalidate();
 #p 	EnableOnClock();
 #p }
 #p
@@ -12145,7 +12144,7 @@ See also Bootstrap::Detail::SetStyle.
 #p }
 </code>
 
-#p Connect() starts at the current count. Invalidate() makes the first poll request an initial refresh even if the state has stayed unchanged. Alternatively, call Update() when connecting. Keep the observed state alive for the lifetime of the connection.
+#p Connect() makes the first poll request an initial refresh. Keep the observed state alive for the lifetime of the connection.
 
 #p Here the clock checks for changes while the component is attached to a window. The work of rebuilding the outline belongs in OnUpdate(). Use this approach when the component needs to detect changes independently of its parent's updates.
 
@@ -12339,4 +12338,21 @@ See also Bootstrap::Detail::SetStyle.
 	Path: ["Reflex", "GLX", "EnableDragDropAutoScroll"];
 
 	Module: ["Reflex", "GLX", "Events", "Drag & Drop"];
+};
+
+710:
+{
+	@WString Description: "#p Registers a callback that receives the full deep link URL as a 'CString::View'. Copy the URL into a 'CString' if you need it after the callback returns.
+
+#p To receive the link that launched the app, register the listener in the App constructor and keep it in a 'Retained<Object>' member. On Android, iOS and web, the initial link is dispatched after 'OnStart' returns and the app instance is constructed. It may arrive before the View is created. Listeners registered later do not receive earlier links.
+
+<code>
+#p MyAppImpl::MyAppImpl()
+#p     : m_deep_link_listener(Bootstrap::global->CreateDeepLinkListener(
+#p         [this](CString::View url) { OnDeepLink(url); }))
+#p {
+#p }
+</code>";
+
+	Path: ["Reflex", "Bootstrap", "Global", "CreateDeepLinkListener"];
 };

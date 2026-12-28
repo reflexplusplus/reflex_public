@@ -15,16 +15,6 @@ Reflex::Detail::Module::Member <Globals> g_globals(g_module);
 
 REFLEX_END_INTERNAL
 
-void _PRODUCT-NAME-SYMBOL_::InitLibrary()
-{
-	root_module.Init();
-}
-
-void _PRODUCT-NAME-SYMBOL_::DeinitLibrary()
-{
-	root_module.Deinit();
-}
-
 Reflex::UInt32 _PRODUCT-NAME-SYMBOL_::GetVersion()
 {
 	return 1;

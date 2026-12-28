@@ -135,6 +135,8 @@ GlobalImpl::GlobalImpl(CString::View vendor, CString::View product, WString::Vie
 		}
 	}))
 {
+	m_prefs_monitor.Poll();	//only save subsequent changes
+
 	Data::SetPropertySet(*this, "cmdline", args);
 
 #if REFLEX_DEBUG

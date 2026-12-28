@@ -11,7 +11,7 @@
 namespace Reflex::Data
 {
 
-	using State = ChangeCount<false, true>;
+	using Reflex::State;
 
 	typedef String <char16_t> WString16;
 

@@ -7,6 +7,7 @@ space := $(empty) $(empty)
 CXX ?= g++
 CC ?= gcc
 AR ?= ar
+OBJCOPY ?= objcopy
 CONFIGURATION ?= [DEFAULT_CONFIGURATION]
 TARGETS :=
 DEPENDENCIES :=

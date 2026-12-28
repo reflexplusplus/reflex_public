@@ -131,8 +131,6 @@ LogView::LogView()
 
 
 	EnableOnClock();
-
-	m_monitor.Invalidate();
 }
 
 void LogView::Clear()

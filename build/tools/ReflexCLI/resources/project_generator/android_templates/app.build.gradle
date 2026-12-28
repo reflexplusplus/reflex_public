@@ -37,6 +37,7 @@ android {
 			}
 			ndk {
 				abiFilters.addAll([DEBUG_ABIS])
+				debugSymbolLevel = '[DEBUG_SYMBOL_LEVEL]'
 			}
 		}
 
@@ -48,6 +49,7 @@ android {
 			}
 			ndk {
 				abiFilters.addAll([RELEASE_ABIS])
+				debugSymbolLevel = '[RELEASE_SYMBOL_LEVEL]'
 			}
 			minifyEnabled = false
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'

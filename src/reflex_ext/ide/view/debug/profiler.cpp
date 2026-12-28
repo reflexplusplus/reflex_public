@@ -149,8 +149,6 @@ ProfileView::ProfileView()
 	}
 
 	m_current = &m_scopes.GetFirst();
-
-	m_current->b.Invalidate();
 }
 
 void ProfileView::Reset()

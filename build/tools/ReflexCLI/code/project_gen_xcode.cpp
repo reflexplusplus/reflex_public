@@ -546,6 +546,7 @@ void WriteBuildSettings(Data::Archive & output, const Context & context, const T
 	auto optimized = optimization != kOptimization_none;
 	auto debug_information = config.GetBool(kDebugInformation, !optimized);
 	auto dead_strip = config.GetBool(kDeadStrip, optimized);
+	auto strip = output_type != kOutputType_static_library && config.GetBool(kStrip);
 	WriteSetting(output, "PRODUCT_NAME", config.GetString(kOutputName, config.platform->target->project->GetName()));
 	WriteSetting(output, "CLANG_CXX_LANGUAGE_STANDARD", standards[config.GetEnum<CppStandard>(kCppStandard, kCppStandardNames, kCppStandard_cxx20)]);
 	WriteSetting(output, "CLANG_ENABLE_OBJC_ARC", config.GetBool(kXcodeArcProperties[platform_index]) ? "YES" : "NO");
@@ -555,11 +556,21 @@ void WriteBuildSettings(Data::Archive & output, const Context & context, const T
 	WriteList(output, 4, "OTHER_CPLUSPLUSFLAGS", WarningFlags(config));
 	WriteList(output, 4, "HEADER_SEARCH_PATHS", PathValues(FlattenPaths(config.GetPaths(true, kIncludeDirectories))));
 	WriteList(output, 4, "OTHER_LDFLAGS", LinkFlags(context, config));
-	if (context.platform.GetPlatform() == kBuildPlatformMacOS)
+	if (ShouldHideMacOSExports(config))
+		WriteSetting(output, "LD_EXPORT_SYMBOLS", "NO");
+	else if (context.platform.GetPlatform() == kBuildPlatformMacOS)
 		WriteSetting(output, "EXPORTED_SYMBOLS_FILE", RootPath(config.GetPath(kExportedSymbols)));
 	WriteSetting(output, "GCC_GENERATE_DEBUGGING_SYMBOLS", debug_information ? "YES" : "NO");
-	if (debug_information) WriteSetting(output, "DEBUG_INFORMATION_FORMAT", "dwarf-with-dsym");
+	if (debug_information) WriteSetting(output, "DEBUG_INFORMATION_FORMAT", strip ? "dwarf-with-dsym" : "dwarf");
 	WriteSetting(output, "DEAD_CODE_STRIPPING", dead_strip ? "YES" : "NO");
+	if (output_type != kOutputType_static_library)
+	{
+		WriteSetting(output, "REFLEX_STRIP", strip ? "YES" : "NO");
+		// The dSYM depends on the linked executable and must be complete before strip runs.
+		WriteSetting(output, "REFLEX_STRIP_INPUT", strip && debug_information
+			? "$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)" : "$(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)");
+		WriteSetting(output, "STRIP_INSTALLED_PRODUCT", "NO");
+	}
 	WriteSetting(output, "CONFIGURATION_BUILD_DIR", RootPath(config.GetPath(kOutputDirectory)));
 	WriteSetting(output, "CONFIGURATION_TEMP_DIR", "$(PROJECT_DIR)/intermediate/$(CONFIGURATION)/$(PLATFORM_NAME)/$(TARGET_NAME)");
 	auto bundle = IsBundle(config);
@@ -1041,10 +1052,29 @@ void WriteProject(const Context & context)
 		}
 	}
 	Array<CString> pre_build, post_build;
-	if (HasBuildActions(context, kBuildPhasePreBuild) || HasBuildActions(context, kBuildPhasePostBuild))
+	bool strip = false;
+	for (auto & config : context.platform.GetTargetConfigurations())
+		if (config->GetProductType() != kOutputType_static_library && config->GetBool(kStrip)) strip = true;
+	if (strip || HasBuildActions(context, kBuildPhasePreBuild) || HasBuildActions(context, kBuildPhasePostBuild))
 	{
 		PbxScope scope(output, "PBXShellScriptBuildPhase");
 		WriteShellPhases(output, context, kBuildPhasePreBuild, pre_build);
+		// Strip the linked Mach-O before any user post-build signing steps.
+		if (strip)
+		{
+			auto id = MakeID(context, "strip");
+			post_build.Push(Join(id, " /* Strip symbols */"));
+			PbxObject object(output, id, "Strip symbols");
+			object.WriteSetting("isa", "PBXShellScriptBuildPhase");
+			object.WriteSetting("alwaysOutOfDate", "1");
+			object.WriteSetting("buildActionMask", "2147483647");
+			WriteList(output, 3, "inputPaths", Array<WString>{ L"$(REFLEX_STRIP_INPUT)" });
+			object.WriteSetting("name", EscapePbx("Strip symbols"));
+			object.WriteSetting("runOnlyForDeploymentPostprocessing", "0");
+			object.WriteSetting("shellPath", "/bin/sh");
+			object.WriteSetting("shellScript", EscapePbx("if [ \"$REFLEX_STRIP\" = YES ]; then /usr/bin/xcrun strip -D -x \"$TARGET_BUILD_DIR/$EXECUTABLE_PATH\"; fi"));
+			object.WriteSetting("showEnvVarsInLog", "0");
+		}
 		WriteShellPhases(output, context, kBuildPhasePostBuild, post_build);
 	}
 

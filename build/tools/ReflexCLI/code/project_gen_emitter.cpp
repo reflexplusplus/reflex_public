@@ -33,6 +33,13 @@ Reflex::WString ReflexCLI::ProjectGen::GetProjectFolder(const Project & project,
 	return Join(project.GetRoot(), project.GetGeneratedDirectory(), ToWString(kBuildPlatforms[platform]), File::kStroke);
 }
 
+bool ReflexCLI::ProjectGen::ShouldHideMacOSExports(const TargetConfiguration & config)
+{
+	if (config.platform->GetPlatform() != kBuildPlatformMacOS || !config.GetBool(kStrip)) return false;
+	auto type = config.GetProductType();
+	return (type == kOutputType_app || type == kOutputType_console) && !config.GetPath(kExportedSymbols).path;
+}
+
 void ReflexCLI::ProjectGen::CheckAssetPath(const Project & project, BuildPlatform emitter, CString::View property, const WString & path)
 {
 	if (path)

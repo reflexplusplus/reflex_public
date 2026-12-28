@@ -1,5 +1,5 @@
 export function createIOManager(memory, onError) {
-    const worker = new Worker(new URL("./io-worker.js?r8-dev", import.meta.url), { type: "module" });
+    const worker = new Worker(new URL("./io-worker.js?r9", import.meta.url), { type: "module" });
     let nextPortId = 1;
     worker.postMessage({ type: "initialize", memory });
     worker.onmessage = ({ data }) => {

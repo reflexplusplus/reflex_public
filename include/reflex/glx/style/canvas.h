@@ -35,18 +35,18 @@ namespace Reflex::GLX
 	};
 
 
-	void SetCanvas(Object & object, Key32 id, const Function <void(CanvasContext & ctx)> & ondraw);
+	void SetCanvas(Object & object, Key32 id, const Function <void(CanvasContext & ctx)> & ondraw, UInt8 redraw_mask = kRedrawLocal);
 
-	void SetColourCanvas(Object & object, Key32 id, const Function <void(ColourCanvasContext & ctx)> & ondraw);
+	void SetColourCanvas(Object & object, Key32 id, const Function <void(ColourCanvasContext & ctx)> & ondraw, UInt8 redraw_mask = kRedrawLocal);
 
-	void SetGraphicCanvas(Object & object, Key32 id, const Function <void(GraphicCanvasContext & ctx)> & ondraw);
+	void SetGraphicCanvas(Object & object, Key32 id, const Function <void(GraphicCanvasContext & ctx)> & ondraw, UInt8 redraw_mask = kRedrawLocal);
 
 	void UnsetCanvas(Object & object, Key32 id);
 
 
 	using ColorCanvasContext = ColourCanvasContext;
 
-	void SetColorCanvas(Object & object, Key32 id, const Function <void(ColorCanvasContext & ctx)> & ondraw);
+	void SetColorCanvas(Object & object, Key32 id, const Function <void(ColorCanvasContext & ctx)> & ondraw, UInt8 redraw_mask = kRedrawLocal);
 
 }
 
@@ -56,7 +56,7 @@ namespace Reflex::GLX
 //
 //impl
 
-inline void Reflex::GLX::SetColorCanvas(Object & object, Key32 id, const Function <void(ColorCanvasContext & ctx)> & ondraw)
+inline void Reflex::GLX::SetColorCanvas(Object & object, Key32 id, const Function <void(ColorCanvasContext & ctx)> & ondraw, UInt8 redraw_mask)
 {
-	SetColourCanvas(object, id, ondraw);
+	SetColourCanvas(object, id, ondraw, redraw_mask);
 }

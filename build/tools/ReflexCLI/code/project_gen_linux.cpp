@@ -190,8 +190,10 @@ CString LinkFlags(const TargetConfiguration & config)
 		result.Append(" -static-libgcc -static-libstdc++");
 	}
 	auto optimized = config.GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
-	if (config.GetBool(kDebugInformation, !optimized)) result.Append(" -g");
+	auto debug_information = config.GetBool(kDebugInformation, !optimized);
+	if (debug_information) result.Append(" -g");
 	if (config.GetBool(kDeadStrip, optimized)) result.Append(" -Wl,--gc-sections");
+	if (config.GetBool(kStrip) && !debug_information) result.Append(" -Wl,--strip-all");
 	return result;
 }
 
@@ -424,6 +426,12 @@ bool WriteConfiguration(Data::Archive & output, const Target & target, const Tar
 	else
 	{
 		WriteLine(output, 1, Join("$(CXX) $(OBJECT_ARGS_", id, ") $(LDFLAGS_", id, ") -o \"$@\" $(LDLIBS_", id, ")"));
+		auto optimized = config.GetEnum<Optimization>(kOptimization, kOptimizationNames, kOptimization_none) != kOptimization_none;
+		if (config.GetBool(kStrip) && config.GetBool(kDebugInformation, !optimized))
+		{
+			WriteLine(output, 1, "$(OBJCOPY) --only-keep-debug \"$@\" \"$@.debug\"");
+			WriteLine(output, 1, "$(OBJCOPY) --strip-all --add-gnu-debuglink=\"$@.debug\" \"$@\"");
+		}
 	}
 	CString app_target = MakeWord(target_path);
 	if (GenerateLinuxDesktopFiles(config))
